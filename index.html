@@ -748,14 +748,14 @@ function mostraErro(msg) {
    novo ao salvar; vai junto do registro em extras.local. Não acompanha
    ninguém: são só esses dois pedidos, por registro. Sem permissão ou sem
    GPS, o registro sai normalmente, marcado com o motivo. Funciona sem
-   internet (o GPS não depende de sinal de dados). */
+   internet (o GPS não depende de sinal de dados). Fica só no sistema:
+   o PDF do relatório não leva o local. */
 function pegaLocal(espera = 12000) {
   return new Promise(ok => {
     if (!("geolocation" in navigator)) return ok({ erro: "indisponivel" });
     navigator.geolocation.getCurrentPosition(
-      p => ok({ lat: +p.coords.latitude.toFixed(6), lng: +p.coords.longitude.toFixed(6),
-                precisao_m: Math.round(p.coords.accuracy),
-                em: new Date(p.timestamp || Date.now()).toISOString() }),
+      /* só as coordenadas: nada de precisão, horário ou endereço */
+      p => ok({ lat: +p.coords.latitude.toFixed(6), lng: +p.coords.longitude.toFixed(6) }),
       e => ok({ erro: e.code === 1 ? "negado" : e.code === 3 ? "tempo" : "indisponivel" }),
       { enableHighAccuracy: true, timeout: espera, maximumAge: 120000 });
   });
@@ -866,7 +866,7 @@ form.addEventListener("submit", async e => {
   }
   const l = registro.local || {};
   texto += l.lat != null
-    ? ` Local da visita registrado (precisão de ${l.precisao_m} m).`
+    ? " Local da visita registrado."
     : l.erro === "negado"
       ? " O local da visita não foi registrado: a localização está bloqueada para este app no celular."
       : " O local da visita não foi registrado: o GPS não respondeu a tempo.";
@@ -1020,7 +1020,7 @@ async function enviaRegistro(reg) {
         area_experimental_ha: reg.area_experimental_ha } : {}),
       talhao: reg.talhao || null,
       relator: reg.relator || null,
-      /* onde o celular estava ao salvar: {lat, lng, precisao_m, em} ou
+      /* onde o celular estava ao salvar: {lat, lng} ou
          {erro: "negado" | "tempo" | "indisponivel"}. Registros antigos da
          fila não têm, e ficam sem. */
       local: reg.local || null

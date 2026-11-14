@@ -2,9 +2,11 @@
    LOCAL DO REGISTRO — mostra onde o celular estava quando o relatório
    foi salvo (extras.local, gravado pelo formulário). Usado no Painel e
    na Gestão. Registros de antes da captura não têm local, e não
-   mostram nada.
+   mostram nada. O local fica só no sistema: não vai para o PDF.
 
-   extras.local = { lat, lng, precisao_m, em }    posição obtida
+   extras.local = { lat, lng }        só as coordenadas (os registros
+                                      dos primeiros dias podem ter também
+                                      precisao_m e em; não são mostrados)
                 | { erro: "negado" | "tempo" | "indisponivel" }
    =================================================================== */
 
@@ -30,8 +32,9 @@ function localHtml(l) {
   if (l.lat == null) {
     return `<dt>Local do registro</dt><dd>não registrado — ${LOCAL_MOTIVO[l.erro] || "sem GPS"}</dd>`;
   }
-  return `<dt>Local do registro</dt><dd><a href="${localMapa(l)}" target="_blank" rel="noopener">Ver no mapa</a>
-    <span style="color:#5A6876">· precisão de ${l.precisao_m} m · ${l.lat.toFixed(5)}, ${l.lng.toFixed(5)}</span></dd>`;
+  /* só as coordenadas; tocar nelas abre o mapa */
+  return `<dt>Local do registro</dt><dd><a href="${localMapa(l)}" target="_blank" rel="noopener"
+    title="Abrir no mapa">${l.lat.toFixed(6)}, ${l.lng.toFixed(6)}</a></dd>`;
 }
 
 /* O registro deveria ter local? (feito depois que a captura começou) */

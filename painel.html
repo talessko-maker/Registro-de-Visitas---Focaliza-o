@@ -915,8 +915,6 @@ function csv() {
     ["relator",      v => ((v.extras || {}).relator) || ""],
     ["local_lat",    v => (((v.extras || {}).local) || {}).lat ?? ""],
     ["local_lng",    v => (((v.extras || {}).local) || {}).lng ?? ""],
-    ["local_precisao_m", v => (((v.extras || {}).local) || {}).precisao_m ?? ""],
-    ["local_sem_motivo", v => (((v.extras || {}).local) || {}).erro || ""],
     ["formulario",   v => ORIGENS[v.origem] || v.origem],
     ["area_manejo_ha",       v => (v.extras || {}).area_manejo_ha],
     ["area_experimental_ha", v => (v.extras || {}).area_experimental_ha],
