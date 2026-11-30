@@ -20,6 +20,9 @@ function esquece() {
   sessao = null;
   try { localStorage.removeItem(GUARDA); } catch (e) { console.warn(e); }
   marcaGestor(null);
+  /* o aviso de correções era de quem saiu */
+  try { localStorage.removeItem("correcoes-novas"); localStorage.removeItem("correcoes-em"); } catch (e) {}
+  window.dispatchEvent(new Event("tb-correcoes"));
 }
 
 /* Marca no aparelho se quem entrou é gestor (admin e na lista GESTORES,

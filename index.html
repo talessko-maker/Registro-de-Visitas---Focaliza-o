@@ -235,6 +235,23 @@ select:disabled{background:var(--fundo2);color:var(--tinta-fraca)}
 .pronto .resumo dt{font-size:12px;color:var(--tinta-fraca);margin-top:9px}
 .pronto .resumo dt:first-child{margin-top:0}
 .pronto .resumo dd{margin:1px 0 0;font-weight:500}
+/* o que dá para melhorar no relatório que acabou de ser salvo */
+.pronto .melhorar{
+  text-align:left;
+  background:#FFF8EC;
+  border:1.5px solid #F1D9A6;
+  border-radius:var(--raio);
+  padding:14px 16px;
+  margin-bottom:22px;
+  font-size:14px;
+}
+.pronto .melhorar.ok{background:#EEF8F0;border-color:#B9DEC2}
+.pronto .melhorar h3{margin:0 0 6px;font-size:14.5px;font-weight:600;color:#7A4B00}
+.pronto .melhorar.ok h3{color:#1F6B35;margin:0}
+.pronto .melhorar ul{margin:0;padding-left:20px}
+.pronto .melhorar li{margin:3px 0}
+.pronto .melhorar .aud{color:var(--alerta)}
+.pronto .melhorar p{margin:10px 0 0;max-width:none;text-align:left;font-size:13px}
 .acoes{display:flex;flex-direction:column;gap:10px;max-width:320px;margin:0 auto}
 .pdf{
   min-height:52px;
@@ -500,6 +517,8 @@ select:disabled{background:var(--fundo2);color:var(--tinta-fraca)}
     <h2>Registro salvo</h2>
     <p id="pronto-texto"></p>
     <dl class="resumo" id="pronto-resumo"></dl>
+    <!-- o que dá para melhorar neste relatório (avaliador.js), na hora -->
+    <div class="melhorar" id="pronto-melhorar" role="status" hidden></div>
     <div class="acoes">
       <button type="button" class="pdf" id="btn-pdf">Baixar o PDF de novo</button>
       <label class="com-acao" id="rot-pdf-acao">
@@ -517,6 +536,10 @@ select:disabled{background:var(--fundo2);color:var(--tinta-fraca)}
 <script src="/carteira.js"></script>
 <script src="/vendor-jspdf.js"></script>
 <script src="/relatorio.js"></script>
+<!-- a régua dos relatórios e o aviso de correções, para a tela de
+     "Registro salvo" -->
+<script src="/avaliador.js"></script>
+<script src="/correcoes.js"></script>
 
 <script>
 /* ===================================================================
@@ -878,10 +901,51 @@ form.addEventListener("submit", async e => {
     ${registro.talhao ? `<dt>Talhão</dt><dd>${registro.talhao}</dd>` : ""}
     ${registro.relator ? `<dt>Relatório feito por</dt><dd>${registro.relator}</dd>` : ""}
     <dt>Fotos</dt><dd>${fotos.length || "nenhuma"}</dd>`;
+  mostraMelhorar(registro);
   form.hidden = true;
   $("pronto").hidden = false;
   window.scrollTo(0, 0);
 });
+
+/* --- o que dá para melhorar neste relatório ---
+   A mesma régua da Gestão (avaliador.js), sem nota: só o que faltou e o
+   que vai para a auditoria. A comparação com relatórios anteriores
+   (texto copiado) é feita no Painel, que tem o histórico. Se quem está
+   logado neste aparelho fez o relatório, a aba Painel da barra já
+   ganha o número da correção nova (correcoes.js). */
+function mostraMelhorar(reg) {
+  const caixa = $("pronto-melhorar");
+  caixa.hidden = true;
+  caixa.className = "melhorar";
+  if (typeof AVALIADOR === "undefined") return;
+  const v = {
+    id: reg.id, origem: SUPABASE.origem, consultor: reg.consultor, produtor: reg.produtor,
+    municipio: reg.municipio, data_visita: reg.data_visita, descricao: reg.descricao,
+    acao: reg.acao, prazo_acao: reg.prazo_acao || null, fotos: reg.fotos || [],
+    extras: { talhao: reg.talhao || null, relator: reg.relator || null },
+    registrado_em: reg.enviado_em
+  };
+  let r;
+  try { r = AVALIADOR.avaliar(v, []); } catch (e) { console.warn(e); return; }
+  const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const li = (itens, cls) => itens.map(t => `<li${cls ? ` class="${cls}"` : ""}>${esc(t)}</li>`).join("");
+  if (!r.pendencias.length && !r.alertas.length) {
+    caixa.classList.add("ok");
+    caixa.innerHTML = "<h3>Relatório completo: nada a corrigir.</h3>";
+  } else {
+    const fotos = r.pendencias.some(p => /foto/i.test(p));
+    /* tem algo que se corrige no Painel? (foto e carteira não) */
+    const corrigivel = r.alertas.length ||
+      (typeof CORRECOES !== "undefined" ? CORRECOES.grupos(r).corrigir.length : r.pendencias.length);
+    const nota = (corrigivel ? `Corrija pelo <a href="/painel.html#correcoes">Painel, aba Correções</a>. ` : "") +
+                 (fotos ? "Foto não se acrescenta depois: vale para a próxima visita." : "");
+    caixa.innerHTML = `<h3>Dá para melhorar este relatório</h3>
+      <ul>${li(r.alertas.map(a => "Vai para a auditoria: " + a), "aud")}${li(r.pendencias)}</ul>
+      ${nota ? `<p>${nota}</p>` : ""}`;
+    if (typeof CORRECOES !== "undefined") CORRECOES.avisaRegistro(v, r);
+  }
+  caixa.hidden = false;
+}
 
 function baixa(registro) {
   baixaArquivo(

@@ -66,6 +66,15 @@ header.tb p{margin:2px 0 0;font-size:12.5px;font-weight:400;color:#C3D8F2;line-h
 .tb-abas a:hover{background:rgba(255,255,255,.1);color:#fff}
 .tb-abas a[aria-current="page"]{background:var(--fundo);color:var(--principal);font-weight:600}
 
+/* número de correções novas na aba Painel (barra.js, correcoes.js) */
+.tb-aviso{
+  display:inline-grid;place-items:center;
+  min-width:19px;height:19px;padding:0 5px;margin-left:2px;
+  border-radius:10px;background:#C62828;color:#fff;
+  font-size:11px;font-weight:700;line-height:1;
+}
+.tb-aviso[hidden]{display:none}
+
 .tb-btn:focus-visible,.tb-abas a:focus-visible,.tb-baixo a:focus-visible,
 .tb-baixo button:focus-visible,.tb-folha a:focus-visible,.tb-folha button:focus-visible{
   outline:3px solid #9CC3F0;outline-offset:2px;
@@ -110,7 +119,8 @@ body:not(.tb-gestor) [data-restrito]{display:none!important}
   }
   /* Enquanto o teclado está aberto a barra sai da frente (ver barra.js). */
   body.tb-digitando .tb-baixo{display:none}
-  .tb-baixo .ic{width:52px;height:30px;border-radius:15px;display:grid;place-items:center}
+  .tb-baixo .ic{width:52px;height:30px;border-radius:15px;display:grid;place-items:center;position:relative}
+  .tb-baixo .tb-aviso{position:absolute;top:-4px;right:4px;margin:0;box-shadow:0 0 0 2px #fff}
   .tb-baixo [aria-current="page"],.tb-baixo [aria-expanded="true"]{color:var(--principal);font-weight:600}
   .tb-baixo [aria-current="page"] .ic,.tb-baixo [aria-expanded="true"] .ic{background:var(--marcado)}
   .tb-baixo .registrar .ic{background:var(--principal);color:#fff}

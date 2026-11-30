@@ -208,7 +208,12 @@
     };
     const faltam = Object.keys(campos).filter(k => !campos[k]);
     nota.completude = (5 - faltam.length) * 3;
-    if (faltam.length) pendencias.push(`Informar: ${faltam.join(", ")}${faltam.includes("cultura") ? " (citar a cultura no texto)" : ""}.`);
+    /* Produtor e município vêm da carteira, não do que o consultor
+       escreve: ficam numa pendência à parte (o Painel não os corrige). */
+    const daCarteira = faltam.filter(k => k === "produtor" || k === "município");
+    const doRelatorio = faltam.filter(k => !daCarteira.includes(k));
+    if (doRelatorio.length) pendencias.push(`Informar: ${doRelatorio.join(", ")}${doRelatorio.includes("cultura") ? " (citar a cultura no texto)" : ""}.`);
+    if (daCarteira.length) pendencias.push(`Informar: ${daCarteira.join(", ")} (vem da carteira do produtor).`);
 
     if (!L.estadio) {
       pendencias.push("Informar o estádio fenológico (ex.: V4, R1, pendoamento).");

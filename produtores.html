@@ -285,6 +285,8 @@ button:focus-visible,.opt:focus-within,.consultor:focus-visible{
      do formulário e do painel. -->
 <script src="/carteira.js"></script>
 <script src="/sessao.js"></script>
+<script src="/avaliador.js"></script>
+<script src="/correcoes.js"></script>
 
 <script>
 /* ===================================================================
@@ -344,6 +346,9 @@ async function mostraPagina() {
     if (vinculo === null) return;           /* caiu no login */
     eu = vinculo[0] || null;
     marcaGestor(eu);                         /* aba Gestão na barra só para gestores */
+    /* correções novas nos relatórios da pessoa: número na aba Painel
+       da barra (correcoes.js; em segundo plano, sem esperar) */
+    CORRECOES.confere(eu, pede);
 
     $("carregando").hidden = true;
     $("pagina").hidden = false;

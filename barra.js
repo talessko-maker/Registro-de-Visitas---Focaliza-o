@@ -47,7 +47,10 @@
   const header = document.querySelector("header.tb");
   if (!header) return;
   const atual = header.dataset.pagina;
-  const marca = id => (id === atual ? ' aria-current="page"' : "") + (id === "gestao" ? " data-restrito" : "");
+  const marca = id => (id === atual ? ' aria-current="page"' : "") + (id === "gestao" ? " data-restrito" : "") +
+                      (id === "painel" ? ' data-pg="painel"' : "");
+  /* número de correções novas, na aba Painel (correcoes.js) */
+  const aviso = id => id === "painel" ? '<span class="tb-aviso" aria-hidden="true" hidden></span>' : "";
   /* endereço de outro site: abre em outra aba, com o ícone de "sai daqui" */
   const fora = href => /^https?:/.test(href);
   const alvo = href => fora(href) ? ' target="_blank" rel="noopener"' : "";
@@ -59,7 +62,7 @@
     /* as abas são só deste site; os de fora viram botão no topo, ao lado
        da calculadora, para a fileira de abas não ficar larga demais */
     abas.innerHTML = PAGINAS.filter(p => !fora(p[1])).map(([id, href, nome]) =>
-      `<a href="${href}"${marca(id)}>${svg(id)}${nome}</a>`).join("");
+      `<a href="${href}"${marca(id)}>${svg(id)}${nome}${aviso(id)}</a>`).join("");
   }
   const dir = header.querySelector(".tb-dir");
   if (dir) {
@@ -77,7 +80,7 @@
   const ORDEM_BAIXO = ["produtores", "acoes", "registro", "painel"];
   baixo.innerHTML = ORDEM_BAIXO.map(i => PAGINAS.find(p => p[0] === i)).map(([id, href, , curto]) =>
       `<a href="${href}"${marca(id)}${id === "registro" ? ' class="registrar"' : ""}>
-        <span class="ic">${svg(id)}</span>${curto}</a>`).join("")
+        <span class="ic">${svg(id)}${aviso(id)}</span>${curto}</a>`).join("")
     + `<button type="button" id="tb-mais" aria-expanded="false" aria-controls="tb-folha"
         ${maisAtivo ? 'aria-current="page"' : ""}>
         <span class="ic">${svg("mais", 20)}</span>Mais</button>`;
@@ -109,6 +112,33 @@
   aplicaGestor();
   window.addEventListener("tb-gestor", aplicaGestor);
   window.addEventListener("storage", e => { if (e.key === "tb-gestor") aplicaGestor(); });
+
+  /* Correções novas nos relatórios de quem está logado (correcoes.js):
+     número vermelho na aba Painel, que passa a abrir direto a aba
+     Correções, e no ícone do app instalado, onde o aparelho deixa. */
+  function aplicaAvisos() {
+    let n = 0;
+    try {
+      const x = JSON.parse(localStorage.getItem("correcoes-novas") || "null");
+      n = x && Array.isArray(x.ids) ? x.ids.length : 0;
+    } catch (e) {}
+    document.querySelectorAll(".tb-aviso").forEach(b => {
+      b.hidden = !n;
+      b.textContent = n > 9 ? "9+" : String(n);
+    });
+    document.querySelectorAll('a[data-pg="painel"]').forEach(a => {
+      a.setAttribute("href", n ? "/painel.html#correcoes" : "/painel.html");
+      if (n) a.setAttribute("aria-label", `Painel: ${n} ${n === 1 ? "correção nova" : "correções novas"}`);
+      else a.removeAttribute("aria-label");
+    });
+    try {
+      if (n && navigator.setAppBadge) navigator.setAppBadge(n).catch(() => {});
+      else if (!n && navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {});
+    } catch (e) {}
+  }
+  aplicaAvisos();
+  window.addEventListener("tb-correcoes", aplicaAvisos);
+  window.addEventListener("storage", e => { if (e.key === "correcoes-novas") aplicaAvisos(); });
 
   const btnMais = baixo.querySelector("#tb-mais");
   function abre(sim) {
