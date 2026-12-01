@@ -1,23 +1,25 @@
 /* ===================================================================
-   CORREÇÕES DOS RELATÓRIOS — o que cada pessoa pode melhorar nos
-   relatórios que ela mesma fez, com os alertas da auditoria.
+   NOTAS DOS RELATÓRIOS — a nota e a classe de cada relatório que a
+   pessoa mesma fez, o que tirou ponto e os alertas da auditoria. Só
+   para ela saber: não há botão de corrigir.
 
-   A régua é a mesma da Gestão (avaliador.js), mas aqui não aparece nota
-   nem classe: só o que corrigir. Vale para quem fez o relatório
-   (extras.relator, ou o consultor quando ninguém mais está marcado),
-   como na Gestão.
+   A régua é a mesma da Gestão (avaliador.js). Vale para quem fez o
+   relatório (extras.relator, ou o consultor quando ninguém mais está
+   marcado), como na Gestão.
 
    Onde aparece:
-   - Painel, aba "Correções" (painel.html#correcoes);
+   - Painel, aba "Notas" (painel.html#notas);
    - número vermelho na aba Painel da barra, em todas as páginas,
-     enquanto houver correção que a pessoa ainda não abriu (barra.js);
-   - tela de "Registro salvo" do formulário, na hora.
+     enquanto houver relatório que perdeu ponto e a pessoa ainda não
+     abriu (barra.js);
+   - tela de "Registro salvo" do formulário: o que tirou ponto, na hora.
+
+   As chaves no aparelho ainda se chamam "correcoes-…" (nome antigo).
 
    Precisa de /avaliador.js carregado antes.
    =================================================================== */
 const CORRECOES = (function () {
-  /* Só os relatórios das visitas dos últimos dias: corrigir relatório
-     de meses atrás não ajuda ninguém. */
+  /* Só os relatórios das visitas dos últimos dias. */
   const JANELA_DIAS = 30;
   /* Conferência em segundo plano (Ações e Produtores): no máximo uma a
      cada tanto, para não pesar. */
@@ -25,7 +27,7 @@ const CORRECOES = (function () {
 
   /* No aparelho:
      correcoes-novas   { nome, ids: [...] } — o que a barra mostra
-     correcoes-vistas  { id: nº de alertas } — já abertas na aba Correções
+     correcoes-vistas  { id: nº de alertas } — já abertas na aba Notas
      correcoes-em      { nome, t } — última conferência */
   const CH_NOVAS = "correcoes-novas", CH_VISTAS = "correcoes-vistas", CH_EM = "correcoes-em";
 
@@ -52,9 +54,10 @@ const CORRECOES = (function () {
     try { localStorage.setItem(chave, JSON.stringify(valor)); } catch (e) {}
   };
 
-  /* Os relatórios da pessoa que têm algo a corrigir ou alerta, do mais
-     urgente (auditoria) ao mais recente. A comparação de texto copiado
-     é só com relatórios da mesma pessoa, então basta avaliar os dela. */
+  /* Os relatórios da pessoa, com a nota, os em auditoria primeiro e
+     depois do mais recente ao mais antigo. A comparação de texto
+     copiado é só com relatórios da mesma pessoa, então basta avaliar
+     os dela. */
   function lista(visitas, nome) {
     if (!nome) return [];
     const meus = visitas.filter(v => ehMeu(v, nome));
@@ -62,18 +65,22 @@ const CORRECOES = (function () {
     return meus
       .filter(naJanela)
       .map(v => ({ v, r: notas.get(v.id) }))
-      .filter(x => x.r && (x.r.pendencias.length || x.r.alertas.length))
+      .filter(x => x.r)
       .sort((a, b) =>
         (b.r.alertas.length > 0) - (a.r.alertas.length > 0) ||
         (b.v.data_visita || "").localeCompare(a.v.data_visita || "") ||
         (b.v.registrado_em || "").localeCompare(a.v.registrado_em || ""));
   }
 
-  /* Nova: nunca aberta na aba Correções, ou ganhou alerta depois disso.
-     Corrigir parte do relatório não conta como novidade. */
+  /* Perdeu ponto ou está em auditoria: só esses dão aviso. */
+  const apontado = r => r.pendencias.length > 0 || r.alertas.length > 0;
+
+  /* Nova: relatório que perdeu ponto e nunca foi aberto na aba Notas,
+     ou que ganhou alerta depois disso. */
   function novas(itens) {
     const vistas = le(CH_VISTAS, {});
-    return itens.filter(x => !(x.v.id in vistas) || x.r.alertas.length > vistas[x.v.id])
+    return itens.filter(x => apontado(x.r) &&
+                             (!(x.v.id in vistas) || x.r.alertas.length > vistas[x.v.id]))
                 .map(x => x.v.id);
   }
 
@@ -91,26 +98,13 @@ const CORRECOES = (function () {
     return ids;
   }
 
-  /* A pessoa abriu a aba Correções: tudo o que está lá foi visto. */
+  /* A pessoa abriu a aba Notas: tudo o que está lá foi visto. */
   function marcaVistas(nome, itens) {
     const vistas = {};
     itens.forEach(x => { vistas[x.v.id] = x.r.alertas.length; });
     grava(CH_VISTAS, vistas);
     grava(CH_NOVAS, { nome, ids: [] });
     avisa();
-  }
-
-  /* Separa o que dá para corrigir no Painel do que não dá:
-     fotos não se acrescentam depois, e produtor e município vêm da
-     carteira. */
-  function grupos(r) {
-    const g = { corrigir: [], proximas: [], carteira: [] };
-    for (const p of r.pendencias) {
-      if (/foto|até o dia seguinte/i.test(p)) g.proximas.push(p);
-      else if (/carteira do produtor/i.test(p)) g.carteira.push(p);
-      else g.corrigir.push(p);
-    }
-    return g;
   }
 
   /* Ações e Produtores: confere de tempos em tempos, sem atrapalhar a
@@ -123,15 +117,15 @@ const CORRECOES = (function () {
       const dados = await pede(`/rest/v1/visitas?select=${CAMPOS}` +
                                "&order=data_visita.desc,registrado_em.desc&limit=2000");
       if (dados) publica(eu.nome, lista(dados, eu.nome));
-    } catch (e) { console.warn("correções:", e.message); }
+    } catch (e) { console.warn("notas:", e.message); }
   }
 
   /* Formulário: o registro acabou de ser salvo. Se é de quem está logado
-     neste aparelho e tem algo a corrigir, a barra já mostra. */
+     neste aparelho e perdeu ponto, a barra já mostra. */
   function avisaRegistro(v, r) {
     const x = le(CH_NOVAS, null);
     if (!x || !x.nome || !ehMeu(v, x.nome) || !naJanela(v)) return;
-    if (!r.pendencias.length && !r.alertas.length) return;
+    if (!apontado(r)) return;
     if (!x.ids.includes(v.id)) x.ids.push(v.id);
     grava(CH_NOVAS, x);
     avisa();
@@ -143,6 +137,6 @@ const CORRECOES = (function () {
     avisa();
   }
 
-  return { JANELA_DIAS, CAMPOS, autor, ehMeu, naJanela, lista, novas, publica,
-           marcaVistas, grupos, confere, avisaRegistro, limpa };
+  return { JANELA_DIAS, CAMPOS, autor, ehMeu, naJanela, apontado, lista, novas, publica,
+           marcaVistas, confere, avisaRegistro, limpa };
 })();

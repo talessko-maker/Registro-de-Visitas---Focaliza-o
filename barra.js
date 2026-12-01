@@ -49,7 +49,7 @@
   const atual = header.dataset.pagina;
   const marca = id => (id === atual ? ' aria-current="page"' : "") + (id === "gestao" ? " data-restrito" : "") +
                       (id === "painel" ? ' data-pg="painel"' : "");
-  /* número de correções novas, na aba Painel (correcoes.js) */
+  /* número de notas novas, na aba Painel (correcoes.js) */
   const aviso = id => id === "painel" ? '<span class="tb-aviso" aria-hidden="true" hidden></span>' : "";
   /* endereço de outro site: abre em outra aba, com o ícone de "sai daqui" */
   const fora = href => /^https?:/.test(href);
@@ -113,9 +113,10 @@
   window.addEventListener("tb-gestor", aplicaGestor);
   window.addEventListener("storage", e => { if (e.key === "tb-gestor") aplicaGestor(); });
 
-  /* Correções novas nos relatórios de quem está logado (correcoes.js):
-     número vermelho na aba Painel, que passa a abrir direto a aba
-     Correções, e no ícone do app instalado, onde o aparelho deixa. */
+  /* Notas novas nos relatórios de quem está logado, dos que perderam
+     ponto (correcoes.js): número vermelho na aba Painel, que passa a
+     abrir direto a aba Notas, e no ícone do app instalado, onde o
+     aparelho deixa. */
   function aplicaAvisos() {
     let n = 0;
     try {
@@ -127,8 +128,8 @@
       b.textContent = n > 9 ? "9+" : String(n);
     });
     document.querySelectorAll('a[data-pg="painel"]').forEach(a => {
-      a.setAttribute("href", n ? "/painel.html#correcoes" : "/painel.html");
-      if (n) a.setAttribute("aria-label", `Painel: ${n} ${n === 1 ? "correção nova" : "correções novas"}`);
+      a.setAttribute("href", n ? "/painel.html#notas" : "/painel.html");
+      if (n) a.setAttribute("aria-label", `Painel: ${n} ${n === 1 ? "nota nova" : "notas novas"}`);
       else a.removeAttribute("aria-label");
     });
     try {

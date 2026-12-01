@@ -536,7 +536,7 @@ select:disabled{background:var(--fundo2);color:var(--tinta-fraca)}
 <script src="/carteira.js"></script>
 <script src="/vendor-jspdf.js"></script>
 <script src="/relatorio.js"></script>
-<!-- a régua dos relatórios e o aviso de correções, para a tela de
+<!-- a régua dos relatórios e o aviso de notas novas, para a tela de
      "Registro salvo" -->
 <script src="/avaliador.js"></script>
 <script src="/correcoes.js"></script>
@@ -907,12 +907,12 @@ form.addEventListener("submit", async e => {
   window.scrollTo(0, 0);
 });
 
-/* --- o que dá para melhorar neste relatório ---
-   A mesma régua da Gestão (avaliador.js), sem nota: só o que faltou e o
-   que vai para a auditoria. A comparação com relatórios anteriores
-   (texto copiado) é feita no Painel, que tem o histórico. Se quem está
-   logado neste aparelho fez o relatório, a aba Painel da barra já
-   ganha o número da correção nova (correcoes.js). */
+/* --- o que tirou ponto neste relatório ---
+   A mesma régua da Gestão (avaliador.js): o que faltou e o que vai
+   para a auditoria. A nota fica no Painel, aba Notas, porque lá entra a
+   comparação com os relatórios anteriores (texto copiado), que pode
+   mudá-la. Se quem está logado neste aparelho fez o relatório e ele
+   perdeu ponto, a aba Painel da barra já ganha o número (correcoes.js). */
 function mostraMelhorar(reg) {
   const caixa = $("pronto-melhorar");
   caixa.hidden = true;
@@ -931,17 +931,11 @@ function mostraMelhorar(reg) {
   const li = (itens, cls) => itens.map(t => `<li${cls ? ` class="${cls}"` : ""}>${esc(t)}</li>`).join("");
   if (!r.pendencias.length && !r.alertas.length) {
     caixa.classList.add("ok");
-    caixa.innerHTML = "<h3>Relatório completo: nada a corrigir.</h3>";
+    caixa.innerHTML = "<h3>Relatório completo: nada tirou ponto.</h3>";
   } else {
-    const fotos = r.pendencias.some(p => /foto/i.test(p));
-    /* tem algo que se corrige no Painel? (foto e carteira não) */
-    const corrigivel = r.alertas.length ||
-      (typeof CORRECOES !== "undefined" ? CORRECOES.grupos(r).corrigir.length : r.pendencias.length);
-    const nota = (corrigivel ? `Corrija pelo <a href="/painel.html#correcoes">Painel, aba Correções</a>. ` : "") +
-                 (fotos ? "Foto não se acrescenta depois: vale para a próxima visita." : "");
-    caixa.innerHTML = `<h3>Dá para melhorar este relatório</h3>
+    caixa.innerHTML = `<h3>O que tirou ponto neste relatório</h3>
       <ul>${li(r.alertas.map(a => "Vai para a auditoria: " + a), "aud")}${li(r.pendencias)}</ul>
-      ${nota ? `<p>${nota}</p>` : ""}`;
+      <p>Vale para os próximos relatórios. A nota fica no <a href="/painel.html#notas">Painel, aba Notas</a>.</p>`;
     if (typeof CORRECOES !== "undefined") CORRECOES.avisaRegistro(v, r);
   }
   caixa.hidden = false;

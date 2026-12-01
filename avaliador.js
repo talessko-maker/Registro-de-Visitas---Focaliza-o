@@ -234,7 +234,10 @@
     else pendencias.push("Dizer qual problema foi encontrado (praga, doença, daninha, nutrição, clima, estande) ou registrar que não há ocorrência.");
 
     if (L.nivel === "quantificado") nota.diagnostico += 15;
-    else if (L.semProblema && L.nivel !== "vago") nota.diagnostico += 10;
+    else if (L.semProblema && L.nivel !== "vago") {
+      nota.diagnostico += 10;
+      pendencias.push("Sem problema encontrado: registrar com número o que foi monitorado (ex.: 0 lagartas/m em 10 pontos).");
+    }
     else if (L.nivel === "vago") {
       nota.diagnostico += 5;
       pendencias.push("Quantificar o nível (ex.: 3 lagartas/m, 15% de severidade, nota da escala).");
@@ -269,6 +272,7 @@
     const fotos = (v.fotos || []).length;
     nota.evidencia = fotos >= 2 ? 15 : fotos === 1 ? 12 : 0;
     if (!fotos) pendencias.push("Anexar ao menos uma foto do talhão.");
+    else if (fotos === 1) pendencias.push("Anexar mais de uma foto: com 2 ou mais, a evidência vale a nota cheia.");
 
     /* 5. Encaminhamento (10) */
     nota.encaminhamento = 0;

@@ -216,7 +216,7 @@ button.leve{background:#fff;color:var(--principal);border:1px solid var(--linha)
   padding:28px 16px;text-align:center;color:var(--tinta-fraca);font-size:14px}
 .rodape{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
 
-/* ---------- abas do painel: Registros | Correções ---------- */
+/* ---------- abas do painel: Registros | Notas ---------- */
 .abas-p{display:flex;gap:4px;background:#fff;border:1px solid var(--linha);border-radius:12px;
   padding:4px;margin-bottom:16px;width:max-content;max-width:100%;overflow-x:auto}
 .abas-p button{background:none;color:var(--tinta-fraca);font-weight:500;font-size:14.5px;
@@ -228,30 +228,38 @@ button.leve{background:#fff;color:var(--principal);border:1px solid var(--linha)
 .abas-p button[aria-selected="true"] .n{background:#fff;color:var(--principal)}
 .abas-p .n.nova{background:#C62828;color:#fff}
 
-/* ---------- correções dos relatórios (correcoes.js) ---------- */
+/* ---------- notas dos relatórios (correcoes.js) ---------- */
 .aviso-novas{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;
   background:#FFF4E0;border:1px solid #EFCB8A;color:#5C3B00;border-radius:12px;
   padding:12px 14px;margin-bottom:16px;font-size:14px}
 .aviso-novas span{flex:1 1 220px}
 .aviso-novas button{padding:8px 14px;font-size:14px}
 .explica-c{font-size:13.5px;color:var(--tinta-fraca);margin:0 0 14px;max-width:70ch}
-.etiqueta.corrigir{background:#FFF0D6;color:#7A4B00}
 .etiqueta.auditoria{background:#FBEAEA;color:var(--alerta)}
 .etiqueta.nova{background:#C62828;color:#fff}
+/* nota e classe: as mesmas cores da Gestão; a letra vai sempre escrita
+   junto, a cor nunca fica sozinha */
+.nota-r{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;
+  font-weight:600;color:var(--tinta);font-variant-numeric:tabular-nums;white-space:nowrap}
+.classe{display:inline-grid;place-items:center;min-width:24px;height:21px;padding:0 6px;
+  border-radius:6px;font-size:12px;font-weight:700;line-height:1}
+.classe.A{background:#1d5fb0;color:#fff}.classe.B{background:#6aa2df;color:var(--tinta)}
+.classe.C{background:#ea8a5e;color:var(--tinta)}.classe.D{background:#b83330;color:#fff}
+.nota-linha{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;font-size:14px}
+.nota-linha b{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--principal)}
+.nota-linha span.de{color:var(--tinta-fraca)}
 .correcao{background:#FFF8EC;border:1px solid #F1D9A6;border-radius:12px;
   padding:12px 14px;margin-bottom:16px;font-size:14px}
-.correcao h3{color:#7A4B00;margin:12px 0 4px}
+.correcao h3{color:#7A4B00;margin:0 0 4px}
 .correcao ul{margin:0;padding-left:20px}
 .correcao li{margin:2px 0}
-.correcao .obs{margin:4px 0 0;font-size:12.5px;color:var(--tinta-fraca)}
+.correcao .obs{margin:6px 0 0;font-size:12.5px;color:var(--tinta-fraca)}
+.correcao.ok{background:#EEF8F0;border-color:#B9DEC2;color:#1F6B35;font-weight:500}
 .aud{background:#FBEAEA;border:1px solid #E7B9B9;border-radius:12px;padding:12px 14px;
   margin-bottom:12px;font-size:14px}
 .aud h3{color:var(--alerta)!important;margin:0 0 4px!important}
 .aud p{margin:0 0 4px}
 .aud ul{margin:0;padding-left:20px}
-.aud + .correcao{margin-top:0}
-.salvo{margin:0 0 12px;font-size:13.5px;font-weight:500;color:#1F6B35}
-.nota-c{font-size:13px;color:var(--tinta-fraca)}
 .carregando{text-align:center;color:var(--tinta-fraca);font-size:14px;padding:30px}
 [hidden]{display:none!important}
 </style>
@@ -309,15 +317,15 @@ button.leve{background:#fff;color:var(--principal);border:1px solid var(--linha)
 
     <div class="abas-p" role="tablist" aria-label="Visões do painel">
       <button type="button" role="tab" id="aba-registros" aria-selected="true" aria-controls="vis-registros">Registros</button>
-      <button type="button" role="tab" id="aba-correcoes" aria-selected="false" aria-controls="vis-correcoes">Correções
-        <span class="n" id="n-correcoes" hidden></span></button>
+      <button type="button" role="tab" id="aba-correcoes" aria-selected="false" aria-controls="vis-correcoes">Notas
+        <span class="n nova" id="n-correcoes" hidden></span></button>
     </div>
 
     <div class="erro" id="erro-painel" hidden></div>
 
     <div class="aviso-novas" id="aviso-novas" role="status" hidden>
       <span id="aviso-novas-texto"></span>
-      <button type="button" class="leve" id="btn-ver-correcoes">Ver correções</button>
+      <button type="button" class="leve" id="btn-ver-correcoes">Ver as notas</button>
     </div>
 
     <div id="vis-registros" role="tabpanel" aria-labelledby="aba-registros">
@@ -373,14 +381,13 @@ button.leve{background:#fff;color:var(--principal);border:1px solid var(--linha)
     <div id="lista"></div>
     </div>
 
-    <!-- Correções: só dos relatórios que a pessoa fez, sem nota (a nota
-         é da Gestão). Montado por desenhaCorrecoes(). -->
+    <!-- Notas: só dos relatórios que a pessoa fez, com a nota e o que
+         tirou ponto. Montado por desenhaCorrecoes(). -->
     <div id="vis-correcoes" role="tabpanel" aria-labelledby="aba-correcoes" hidden>
-      <p class="explica-c">Os relatórios que <b>você fez</b> nas visitas dos últimos
-        <span id="janela-dias">30</span> dias e o que dá para melhorar em cada um. Toque em
-        <b>Corrigir</b>, ajuste e salve: corrigido, o relatório sai da lista. O que não dá
-        para mudar depois (como as fotos) fica como lembrete para as próximas visitas. Os
-        marcados <b>em auditoria</b> serão conferidos pelo gestor técnico.</p>
+      <p class="explica-c">A nota, de 0 a 100, dos relatórios que <b>você fez</b> nas visitas
+        dos últimos <span id="janela-dias">30</span> dias, e o que tirou ponto em cada um,
+        para os próximos relatórios. Classe A a partir de 85, B de 70, C de 50, e D abaixo
+        disso. Os marcados <b>em auditoria</b> serão conferidos pelo gestor técnico.</p>
       <div id="lista-correcoes"></div>
     </div>
   </section>
@@ -433,7 +440,7 @@ let visitas = [];    /* tudo o que veio do banco */
 let cumpridas = {};  /* visita_id -> true/false, a marcação mais recente */
 let eu = null;       /* { nome, admin } — o vínculo da conta */
 let carregado = false;
-/* Correções dos relatórios que a pessoa fez (correcoes.js) */
+/* Notas dos relatórios que a pessoa fez (correcoes.js) */
 let correcoes = [];             /* [{ v, r }] */
 let corrPorId = new Map();      /* id -> { v, r } */
 let novasNaAbertura = null;     /* ids "nova" quando a página abriu */
@@ -472,7 +479,7 @@ async function mostraPainel() {
   $("quem-entrou").textContent = sessao.email;
   $("sessao").hidden = false;
   /* quem entrou: a aba Gestão na barra é só dos gestores, e as
-     correções são dos relatórios que a pessoa fez */
+     notas são dos relatórios que a pessoa fez */
   const pVinculo = pede("/rest/v1/consultores?select=nome,admin")
     .catch(e => { console.warn(e); return []; });
 
@@ -505,7 +512,7 @@ async function mostraPainel() {
     carregado = true;
     $("carregando").hidden = true;
     $("painel").hidden = false;
-    mostraAba(location.hash === "#correcoes" ? "correcoes" : "registros");
+    mostraAba(abaDoEndereco());
   } catch (e) {
     console.error(e);
     $("carregando").hidden = true;
@@ -697,7 +704,6 @@ function formEdicao(v) {
   return `
 <form class="corpo edicao" novalidate>
   <p class="aviso">Corrigindo o relatório. A versão anterior fica guardada no banco.</p>
-  ${blocoCorrecao(v, true)}
   <div class="duplo">
     <div class="campo">
       <label for="ed-data-${id}">Data da visita</label>
@@ -746,16 +752,17 @@ function formEdicao(v) {
 }
 
 /* ===================================================================
-   5.2 CORREÇÕES DOS RELATÓRIOS
-   O que dá para melhorar nos relatórios que a pessoa logada fez, e os
-   alertas da auditoria — a mesma régua da Gestão (avaliador.js), sem
-   nota nem classe. Lista em correcoes.js; aqui só o desenho.
+   5.2 NOTAS DOS RELATÓRIOS
+   A nota e a classe dos relatórios que a pessoa logada fez, o que
+   tirou ponto e os alertas da auditoria — a mesma régua da Gestão
+   (avaliador.js). Só para saber: não há botão de corrigir. Lista em
+   correcoes.js; aqui só o desenho.
    =================================================================== */
 function avaliaCorrecoes() {
   try {
     correcoes = CORRECOES.lista(visitas, eu && eu.nome);
   } catch (e) {
-    console.warn("correções:", e);
+    console.warn("notas:", e);
     correcoes = [];
   }
   corrPorId = new Map(correcoes.map(x => [x.v.id, x]));
@@ -768,46 +775,46 @@ function avaliaCorrecoes() {
   atualizaAvisoCorrecoes();
 }
 
-/* Número na aba e faixa de aviso no alto dos Registros. */
+/* Número vermelho na aba (só o que é novo) e faixa de aviso no alto. */
 function atualizaAvisoCorrecoes() {
-  const total = correcoes.length;
   const novas = eu && eu.nome ? CORRECOES.novas(correcoes).length : 0;
   const n = $("n-correcoes");
-  n.hidden = !total;
-  n.textContent = total;
-  n.classList.toggle("nova", novas > 0);
+  n.hidden = !novas;
+  n.textContent = novas;
   n.title = novas ? `${novas} ${novas === 1 ? "nova" : "novas"}` : "";
   $("aviso-novas").hidden = !novas || !$("vis-correcoes").hidden;
   $("aviso-novas-texto").textContent = novas === 1
-    ? "Um relatório seu tem correção nova."
-    : `${novas} relatórios seus têm correção nova.`;
+    ? "Um relatório seu tem nota nova."
+    : `${novas} relatórios seus têm nota nova.`;
 }
 
 const li = itens => itens.map(t => `<li>${escapa(t)}</li>`).join("");
+const seloClasse = r => `<span class="classe ${r.classe}">${r.classe}</span>`;
 
-/* O quadro "o que corrigir", no cartão do relatório, na edição e na aba
-   Correções. Na edição só entra o que se corrige ali. */
-function blocoCorrecao(v, naEdicao) {
+/* O quadro da nota, na aba Notas e no alto do cartão do relatório (só
+   nos relatórios que a pessoa fez). */
+function blocoCorrecao(v) {
   const c = corrPorId.get(v.id);
   if (!c) return "";
-  const g = CORRECOES.grupos(c.r);
-  const aud = c.r.alertas.length ? `<div class="aud"><h3>Em auditoria</h3>
-    <p>O gestor técnico vai conferir este relatório:</p><ul>${li(c.r.alertas)}</ul></div>` : "";
-  const partes = [];
-  if (g.corrigir.length) partes.push(`<h3>O que corrigir</h3><ul>${li(g.corrigir)}</ul>`);
-  if (!naEdicao && g.proximas.length) partes.push(`<h3>Para as próximas visitas</h3><ul>${li(g.proximas)}</ul>
-    ${g.proximas.some(p => /foto/i.test(p))
-      ? `<p class="obs">Foto não se acrescenta depois que o registro foi salvo.</p>` : ""}`);
-  if (!naEdicao && g.carteira.length) partes.push(`<h3>Da carteira</h3><ul>${li(g.carteira)}</ul>
-    <p class="obs">Produtor e município vêm da carteira do produtor. Se estiverem faltando, avise a gestão.</p>`);
-  return aud + (partes.length ? `<div class="correcao">${partes.join("")}</div>` : "");
+  const r = c.r;
+  const linha = `<p class="nota-linha"><span>Nota do relatório</span> <b>${r.nota}</b>
+    ${seloClasse(r)} <span class="de">${escapa(r.rotulo)}</span></p>`;
+  const aud = r.alertas.length ? `<div class="aud"><h3>Em auditoria</h3>
+    <p>O gestor técnico vai conferir este relatório:</p><ul>${li(r.alertas)}</ul></div>` : "";
+  const carteira = r.pendencias.some(p => /carteira do produtor/i.test(p));
+  const faltou = r.pendencias.length
+    ? `<div class="correcao"><h3>O que tirou ponto</h3><ul>${li(r.pendencias)}</ul>
+       ${carteira ? `<p class="obs">Produtor e município vêm da carteira do produtor. Se estiverem faltando, avise a gestão.</p>` : ""}</div>`
+    : r.alertas.length ? "" : `<div class="correcao ok">Nada tirou ponto neste relatório.</div>`;
+  return linha + aud + faltou;
 }
 
+/* Na linha de cima do cartão: a nota e, se for o caso, a auditoria. */
 function etiquetaCorrecao(v) {
   const c = corrPorId.get(v.id);
   if (!c) return "";
-  return c.r.alertas.length ? '<span class="etiqueta auditoria">em auditoria</span>'
-       : CORRECOES.grupos(c.r).corrigir.length ? '<span class="etiqueta corrigir">corrigir</span>' : "";
+  return `<span class="nota-r" title="Nota do relatório">nota ${c.r.nota} ${seloClasse(c.r)}</span>` +
+    (c.r.alertas.length ? ' <span class="etiqueta auditoria">em auditoria</span>' : "");
 }
 
 function desenhaCorrecoes() {
@@ -815,17 +822,15 @@ function desenhaCorrecoes() {
   const caixa = $("lista-correcoes");
   if (!eu || !eu.nome) {
     caixa.innerHTML = `<div class="vazio">Esta conta não está ligada a um consultor, então não há
-      relatórios seus para corrigir.</div>`;
+      relatórios seus com nota.</div>`;
     return;
   }
   if (!correcoes.length) {
-    caixa.innerHTML = `<div class="vazio">Nada a corrigir nos relatórios que você fez nos últimos
+    caixa.innerHTML = `<div class="vazio">Nenhum relatório feito por você nas visitas dos últimos
       ${CORRECOES.JANELA_DIAS} dias.</div>`;
     return;
   }
-  caixa.innerHTML = correcoes.map(({ v, r }) => {
-    const g = CORRECOES.grupos(r);
-    const corrigivel = g.corrigir.length || r.alertas.length;
+  caixa.innerHTML = correcoes.map(({ v }) => {
     const outro = CORRECOES.autor(v) !== v.consultor;
     return `
 <details class="visita corr" data-id="${escapa(v.id)}">
@@ -834,15 +839,11 @@ function desenhaCorrecoes() {
     <span class="quem">${escapa(v.produtor)}</span>
     <span class="por">${outro ? "carteira de " + escapa(v.consultor) : escapa(v.municipio || "")}</span>
     ${novasNaAbertura && novasNaAbertura.has(v.id) ? '<span class="etiqueta nova">nova</span>' : ""}
-    ${r.alertas.length ? '<span class="etiqueta auditoria">em auditoria</span>' : ""}
-    ${g.corrigir.length ? `<span class="etiqueta corrigir">${g.corrigir.length} a corrigir</span>` : ""}
+    ${etiquetaCorrecao(v)}
   </summary>
   <div class="corpo">
     ${blocoCorrecao(v)}
     <div class="pe">
-      ${corrigivel
-        ? `<button type="button" class="corrigir" data-id="${escapa(v.id)}">Corrigir este relatório</button>`
-        : `<span class="nota-c">Nada para corrigir neste: vale para as próximas visitas.</span>`}
       <button type="button" class="leve ver" data-id="${escapa(v.id)}">Ver o relatório</button>
     </div>
   </div>
@@ -850,52 +851,38 @@ function desenhaCorrecoes() {
   }).join("");
 }
 
-/* Leva o relatório para a aba Registros, aberto (e em edição, no
-   "Corrigir"). Limpa os filtros para ele estar na lista. */
-function abreNosRegistros(id, editar) {
-  const v = visitas.find(x => x.id === id);
-  if (!v) return;
+/* Leva o relatório para a aba Registros, aberto. Limpa os filtros para
+   ele estar na lista. */
+function abreNosRegistros(id) {
+  if (!visitas.some(x => x.id === id)) return;
   mostraAba("registros");
   limpaFiltros();
   const cartaoEl = [...$("lista").querySelectorAll("details.visita")].find(d => d.dataset.id === id);
   if (!cartaoEl) return;
   cartaoEl.open = true;
-  if (editar) cartaoEl.querySelector(".corpo").outerHTML = formEdicao(v);
   cartaoEl.scrollIntoView({ block: "start", behavior: "smooth" });
 }
 
 $("lista-correcoes").addEventListener("click", e => {
-  const b = e.target.closest("button.corrigir, button.ver");
-  if (b) abreNosRegistros(b.dataset.id, b.classList.contains("corrigir"));
+  const b = e.target.closest("button.ver");
+  if (b) abreNosRegistros(b.dataset.id);
 });
 
-/* Depois de salvar: diz se ainda falta algo. */
-function avisaSalvo(v) {
-  const cartaoEl = [...$("lista").querySelectorAll("details.visita")].find(d => d.dataset.id === v.id);
-  if (!cartaoEl) return;
-  const meu = eu && CORRECOES.ehMeu(v, eu.nome) && CORRECOES.naJanela(v);
-  const c = corrPorId.get(v.id);
-  const resta = c && (CORRECOES.grupos(c.r).corrigir.length || c.r.alertas.length);
-  const p = document.createElement("p");
-  p.className = "salvo";
-  p.setAttribute("role", "status");
-  p.textContent = "Correção salva." + (!meu ? "" : resta
-    ? " Ainda dá para melhorar o que está no quadro abaixo."
-    : " Nada mais a corrigir neste relatório.");
-  cartaoEl.querySelector(".corpo").prepend(p);
+/* --- abas: a escolhida fica no endereço (#notas; #correcoes é o nome
+   antigo e ainda abre a aba Notas) --- */
+function abaDoEndereco() {
+  return /^#(notas|correcoes)$/.test(location.hash) ? "correcoes" : "registros";
 }
-
-/* --- abas: a escolhida fica no endereço (#correcoes) --- */
 function mostraAba(qual) {
   const c = qual === "correcoes";
   $("aba-registros").setAttribute("aria-selected", String(!c));
   $("aba-correcoes").setAttribute("aria-selected", String(c));
   $("vis-registros").hidden = c;
   $("vis-correcoes").hidden = !c;
-  if ((location.hash === "#correcoes") !== c) {
-    history.replaceState(null, "", c ? "#correcoes" : location.pathname + location.search);
+  if (location.hash !== (c ? "#notas" : "")) {
+    history.replaceState(null, "", c ? "#notas" : location.pathname + location.search);
   }
-  /* abriu a aba: as correções novas foram vistas */
+  /* abriu a aba: as notas novas foram vistas */
   if (c && carregado && eu && eu.nome) CORRECOES.marcaVistas(eu.nome, correcoes);
   atualizaAvisoCorrecoes();
 }
@@ -905,10 +892,9 @@ $("btn-ver-correcoes").addEventListener("click", () => {
   mostraAba("correcoes");
   window.scrollTo(0, 0);
 });
-/* o número na barra leva a /painel.html#correcoes: estando já aqui,
-   só o endereço muda */
-window.addEventListener("hashchange", () =>
-  mostraAba(location.hash === "#correcoes" ? "correcoes" : "registros"));
+/* o número na barra leva a /painel.html#notas: estando já aqui, só o
+   endereço muda */
+window.addEventListener("hashchange", () => mostraAba(abaDoEndereco()));
 
 /* Redesenha um cartão só, aberto, sem mexer no resto da lista. */
 function redesenhaCartao(v) {
@@ -1033,11 +1019,10 @@ $("lista").addEventListener("submit", async e => {
        — a regra não deixou. */
     if (!linhas.length) throw new Error("sem permissão");
     visitas[visitas.indexOf(v)] = linhas[0];
-    /* a correção pode ter resolvido o que estava na aba Correções */
+    /* o texto mudou: a nota na aba Notas acompanha */
     avaliaCorrecoes();
     desenhaCorrecoes();
     redesenhaCartao(linhas[0]);
-    avisaSalvo(linhas[0]);
   } catch (err) {
     console.error(err);
     falha(/sem permissão|\b40[13]\b|42501/.test(err.message)
