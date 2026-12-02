@@ -105,12 +105,15 @@ async function pede(caminho, corpo, metodo = "POST") {
     apikey: SUPABASE.chave,
     Authorization: "Bearer " + sessao.access_token
   };
+  /* PATCH e DELETE devolvem as linhas que mudaram: lista vazia é a regra
+     do banco que não deixou. DELETE vai sem corpo (pede(c, null, "DELETE")). */
+  const devolve = metodo === "PATCH" || metodo === "DELETE";
   const r = await busca(`${SUPABASE.url}${caminho}`, corpo === undefined
     ? { headers: cab }
     : { method: metodo,
         headers: { ...cab, "Content-Type": "application/json",
-                   Prefer: metodo === "PATCH" ? "return=representation" : "return=minimal" },
-        body: JSON.stringify(corpo) });
+                   Prefer: devolve ? "return=representation" : "return=minimal" },
+        ...(metodo === "DELETE" ? {} : { body: JSON.stringify(corpo) }) });
   /* 401 é token vencido. O 403 só vale como sessão morta na leitura:
      numa gravação ele é a regra do banco recusando, e esse motivo tem
      que chegar à tela em vez de virar "entre de novo". */
@@ -120,7 +123,7 @@ async function pede(caminho, corpo, metodo = "POST") {
     return null;
   }
   if (!r.ok) throw new Error("banco: " + r.status + " " + await r.text());
-  return corpo === undefined || metodo === "PATCH" ? r.json() : true;
+  return corpo === undefined || devolve ? r.json() : true;
 }
 
 /* Sair avisa o Supabase, para o refresh token não continuar valendo

@@ -369,6 +369,88 @@ create trigger visitas_guarda_edicao
   before update on public.visitas
   for each row execute function public.guarda_edicao();
 
+
+-- ===================================================================
+-- 2.6 EXCLUIR A VISITA
+--
+-- Quem pode corrigir pode excluir: o consultor da visita, ou o admin.
+-- O botão "Excluir" fica no cartão do relatório, no painel.
+--
+-- Nada se perde: antes de apagar, o gatilho guarda a linha inteira e as
+-- correções dela (visitas_edicoes) em visitas_excluidas. Na tabela
+-- visitas, as correções e as marcações de "ação cumprida" saem junto
+-- (on delete cascade). As fotos continuam no Storage.
+--
+-- Para devolver uma visita excluída, no SQL Editor (troque o id):
+--
+--   insert into public.visitas
+--   select (jsonb_populate_record(null::public.visitas, x.linha)).*
+--   from public.visitas_excluidas x
+--   where x.visita_id = '00000000-0000-0000-0000-000000000000'
+--   order by x.excluido_em desc
+--   limit 1;
+--
+-- Ela volta como estava na hora da exclusão. As correções antigas
+-- ficam só na cópia, na coluna "edicoes".
+-- ===================================================================
+create table if not exists public.visitas_excluidas (
+  id            uuid        primary key default gen_random_uuid(),
+  visita_id     uuid        not null,   -- sem FK: a visita não existe mais
+  linha         jsonb       not null,   -- a linha inteira, como estava
+  edicoes       jsonb,                  -- as correções dela, se houver
+  excluido_por  uuid        default auth.uid()
+                            references auth.users(id) on delete set null,
+  excluido_em   timestamptz not null default now()
+);
+
+create index if not exists visitas_excluidas_idx
+  on public.visitas_excluidas (visita_id, excluido_em desc);
+
+-- Só o gatilho grava aqui (ele é security definer); só o admin lê.
+alter table public.visitas_excluidas enable row level security;
+revoke all on public.visitas_excluidas from anon, authenticated;
+grant select on public.visitas_excluidas to authenticated;
+
+drop policy if exists "admin le as excluidas" on public.visitas_excluidas;
+create policy "admin le as excluidas" on public.visitas_excluidas
+  for select to authenticated
+  using (public.sou_admin());
+
+-- O Supabase dá delete na tabela para todo mundo por padrão (a regra é
+-- que segurava). Tira da chave do site, e deixa só para quem tem conta,
+-- com a mesma condição da correção.
+revoke delete on public.visitas from anon, authenticated;
+grant delete on public.visitas to authenticated;
+
+drop policy if exists "consultor exclui o seu" on public.visitas;
+create policy "consultor exclui o seu" on public.visitas
+  for delete to authenticated
+  using (public.sou_admin() or consultor = public.meu_nome());
+
+create or replace function public.guarda_exclusao()
+  returns trigger
+  language plpgsql
+  security definer
+  set search_path = ''
+as $func$
+begin
+  insert into public.visitas_excluidas (visita_id, linha, edicoes, excluido_por)
+  values (old.id, to_jsonb(old),
+          (select jsonb_agg(to_jsonb(e) order by e.editado_em)
+             from public.visitas_edicoes e
+            where e.visita_id = old.id),
+          auth.uid());
+  return old;
+end
+$func$;
+
+revoke execute on function public.guarda_exclusao() from public, anon, authenticated;
+
+drop trigger if exists visitas_guarda_exclusao on public.visitas;
+create trigger visitas_guarda_exclusao
+  before delete on public.visitas
+  for each row execute function public.guarda_exclusao();
+
 -- ===================================================================
 -- 3. AS FOTOS
 -- Bucket público porque o PDF e o painel montam a URL direta. O caminho
@@ -549,6 +631,10 @@ select json_build_object(
   'linhas_de_situacao', (select count(*) from public.situacao_produtor),
   'marcacoes_de_acao', (select count(*) from public.acao_cumprida),
   'edicoes_de_visita', (select count(*) from public.visitas_edicoes),
+  'visitas_excluidas', (select count(*) from public.visitas_excluidas),
+  'regra_de_excluir', (select count(*) from pg_policy
+                        where polrelid = 'public.visitas'::regclass
+                          and polname = 'consultor exclui o seu'),
 
   'rls_ligada', (select relrowsecurity
                  from pg_class where oid = 'public.visitas'::regclass),

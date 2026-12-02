@@ -20,7 +20,7 @@
 <style>
 /* ---------------------------------------------------------------
    PAINEL — leitura dos registros, para quem tem conta.
-   Lê, e deixa o consultor corrigir o próprio relatório. Visita
+   Lê, e deixa o consultor corrigir ou excluir o próprio relatório. Visita
    nova continua entrando só pelo formulário.
    --------------------------------------------------------------- */
 :root{
@@ -212,6 +212,16 @@ button.leve{background:#fff;color:var(--principal);border:1px solid var(--linha)
 .edicao .aviso{font-size:12.5px;color:var(--tinta-fraca);margin:0 0 14px}
 .estado-edicao{font-size:13px;color:var(--tinta-fraca)}
 .estado-edicao.falhou{color:var(--alerta)}
+
+/* ---------- excluir a visita ---------- */
+.pe button.excluir{color:var(--alerta);margin-left:auto}
+.confirma-ex{margin-top:18px;padding:12px 14px;background:#FBEAEA;
+  border:1px solid #E7B9B9;border-radius:12px;font-size:14px}
+.confirma-ex p{margin:0}
+.confirma-ex .pe{margin-top:12px;padding-top:0;border-top:0}
+.confirma-ex button.sim-excluir{background:var(--alerta)}
+.aviso-ex{margin:0 0 10px;padding:12px 14px;background:#fff;border:1px dashed var(--linha);
+  border-radius:12px;font-size:14px;color:var(--tinta-fraca)}
 .vazio{background:#fff;border:1px dashed var(--linha);border-radius:14px;
   padding:28px 16px;text-align:center;color:var(--tinta-fraca);font-size:14px}
 .rodape{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
@@ -681,6 +691,7 @@ function cartao(v) {
         <input type="checkbox" class="pdf-acao"> com ação combinada</label>` : ""}
       <button type="button" class="leve editar">Editar</button>
       <span class="aviso-pdf"></span>
+      <button type="button" class="leve excluir">Excluir</button>
     </div>
   </div>
 </details>`;
@@ -928,6 +939,15 @@ $("lista").addEventListener("click", e => {
     return;
   }
   if (e.target.closest("button.cancelar")) redesenhaCartao(visitaDo(e.target));
+  if (e.target.closest("button.excluir")) return pedeConfirmacao(e.target.closest(".pe"));
+  if (e.target.closest("button.nao-excluir")) {
+    const caixa = e.target.closest(".confirma-ex");
+    caixa.previousElementSibling.hidden = false;
+    caixa.previousElementSibling.querySelector("button.excluir").focus();
+    caixa.remove();
+    return;
+  }
+  if (e.target.closest("button.sim-excluir")) return excluiVisita(visitaDo(e.target), e.target.closest("button"));
   const foto = e.target.closest(".fotos a");
   if (foto) {
     e.preventDefault();
@@ -1032,6 +1052,68 @@ $("lista").addEventListener("submit", async e => {
     botao.textContent = "Salvar correção";
   }
 });
+
+/* ===================================================================
+   5.3 EXCLUIR A VISITA
+   Quem pode corrigir pode excluir: o consultor da visita ou o admin
+   (schema.sql, 2.6). Nada se perde: antes de apagar, o banco guarda a
+   linha inteira e as correções dela em visitas_excluidas.
+   =================================================================== */
+function pedeConfirmacao(pe) {
+  pe.hidden = true;
+  pe.insertAdjacentHTML("afterend", `
+<div class="confirma-ex" role="group" aria-label="Confirmar exclusão">
+  <p><b>Excluir este relatório?</b> Ele sai do Painel, das Ações e da Gestão.
+     O banco guarda uma cópia, e a gestão consegue recuperar.</p>
+  <div class="pe">
+    <button type="button" class="sim-excluir">Excluir</button>
+    <button type="button" class="leve nao-excluir">Cancelar</button>
+    <span class="estado-edicao" role="status" aria-live="polite"></span>
+  </div>
+</div>`);
+  pe.nextElementSibling.querySelector(".nao-excluir").focus();
+}
+
+async function excluiVisita(v, botao) {
+  const estado = botao.closest(".confirma-ex").querySelector(".estado-edicao");
+  /* para o aviso ficar onde o cartão estava */
+  const el = botao.closest("details.visita");
+  const seguinte = el.nextElementSibling && el.nextElementSibling.dataset.id;
+  botao.disabled = true;
+  botao.textContent = "Excluindo…";
+  estado.className = "estado-edicao";
+  estado.textContent = "";
+  try {
+    const linhas = await pede(
+      `/rest/v1/${SUPABASE.tabela}?id=eq.${encodeURIComponent(v.id)}`, null, "DELETE");
+    if (linhas === null) return;            /* caiu no login */
+    /* Lista vazia: o banco aceitou o pedido e não apagou nada — a regra
+       não deixou. */
+    if (!linhas.length) throw new Error("sem permissão");
+    visitas = visitas.filter(x => x.id !== v.id);
+    delete cumpridas[v.id];
+    avaliaCorrecoes();
+    preencheFiltros();
+    desenha();
+    desenhaCorrecoes();
+    const aviso = document.createElement("p");
+    aviso.className = "aviso-ex";
+    aviso.setAttribute("role", "status");
+    aviso.textContent = `Relatório de ${v.produtor || "—"} (${br(v.data_visita)}) excluído.`;
+    const depois = seguinte &&
+      [...$("lista").querySelectorAll("details.visita")].find(d => d.dataset.id === seguinte);
+    if (depois) depois.before(aviso); else $("lista").append(aviso);
+    aviso.scrollIntoView({ block: "center", behavior: "smooth" });
+  } catch (err) {
+    console.error(err);
+    estado.className = "estado-edicao falhou";
+    estado.textContent = /sem permissão|\b40[13]\b|42501/.test(err.message)
+      ? "O banco não deixou excluir: só o consultor da visita ou o admin pode."
+      : "Não foi possível excluir. " + err.message;
+    botao.disabled = false;
+    botao.textContent = "Excluir";
+  }
+}
 
 /* ===================================================================
    6. O MESMO PDF QUE SAI NO CELULAR
