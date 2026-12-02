@@ -9,9 +9,8 @@
 
    Onde aparece:
    - Painel, aba "Notas" (painel.html#notas);
-   - número vermelho na aba Painel da barra, em todas as páginas,
-     enquanto houver relatório que perdeu ponto e a pessoa ainda não
-     abriu (barra.js);
+   - sininho no topo de todas as páginas, com o número e a lista dos
+     relatórios que perderam ponto e a pessoa ainda não abriu (barra.js);
    - tela de "Registro salvo" do formulário: o que tirou ponto, na hora.
 
    As chaves no aparelho ainda se chamam "correcoes-…" (nome antigo).
@@ -26,7 +25,8 @@ const CORRECOES = (function () {
   const INTERVALO_MIN = 15;
 
   /* No aparelho:
-     correcoes-novas   { nome, ids: [...] } — o que a barra mostra
+     correcoes-novas   { nome, ids: [...], itens: [...] } — o que o sininho
+                       mostra (itens: produtor, data, nota de cada um)
      correcoes-vistas  { id: nº de alertas } — já abertas na aba Notas
      correcoes-em      { nome, t } — última conferência */
   const CH_NOVAS = "correcoes-novas", CH_VISTAS = "correcoes-vistas", CH_EM = "correcoes-em";
@@ -89,10 +89,15 @@ const CORRECOES = (function () {
     try { window.dispatchEvent(new Event("tb-correcoes")); } catch (e) {}
   }
 
+  /* O que o sininho precisa saber de cada relatório. */
+  const resumo = (v, r) => ({ id: v.id, produtor: v.produtor || "", data: v.data_visita || "",
+                              nota: r.nota, classe: r.classe, auditoria: r.alertas.length > 0 });
+
   /* Guarda o resultado de uma conferência completa. Devolve as novas. */
   function publica(nome, itens) {
     const ids = novas(itens);
-    grava(CH_NOVAS, { nome, ids });
+    const porId = new Map(itens.map(x => [x.v.id, x]));
+    grava(CH_NOVAS, { nome, ids, itens: ids.map(id => resumo(porId.get(id).v, porId.get(id).r)) });
     grava(CH_EM, { nome, t: Date.now() });
     avisa();
     return ids;
@@ -103,7 +108,7 @@ const CORRECOES = (function () {
     const vistas = {};
     itens.forEach(x => { vistas[x.v.id] = x.r.alertas.length; });
     grava(CH_VISTAS, vistas);
-    grava(CH_NOVAS, { nome, ids: [] });
+    grava(CH_NOVAS, { nome, ids: [], itens: [] });
     avisa();
   }
 
@@ -126,7 +131,10 @@ const CORRECOES = (function () {
     const x = le(CH_NOVAS, null);
     if (!x || !x.nome || !ehMeu(v, x.nome) || !naJanela(v)) return;
     if (!apontado(r)) return;
-    if (!x.ids.includes(v.id)) x.ids.push(v.id);
+    if (!x.ids.includes(v.id)) {
+      x.ids.push(v.id);
+      (x.itens = x.itens || []).unshift(resumo(v, r));
+    }
     grava(CH_NOVAS, x);
     avisa();
   }

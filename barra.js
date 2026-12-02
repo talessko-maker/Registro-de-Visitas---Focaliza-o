@@ -20,6 +20,7 @@
     mip: '<path d="M9 4.6C7.6 3.5 5.4 3 2.5 3.2v10.5c2.9-.2 5.1.3 6.5 1.4 1.4-1.1 3.6-1.6 6.5-1.4V3.2C12.6 3 10.4 3.5 9 4.6z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 4.6v10.5" stroke="currentColor" stroke-width="1.5"/>',
     calculadora: '<rect x="3.5" y="2" width="11" height="14" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M6 5.5h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M6.5 9h.01M9 9h.01M11.5 9h.01M6.5 12.5h.01M9 12.5h.01M11.5 12.5h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
     sair: '<path d="M7 2.5H4A1.5 1.5 0 002.5 4v10A1.5 1.5 0 004 15.5h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M11 12.5L14.5 9 11 5.5M14.5 9H6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>',
+    sino: '<path d="M9 2.5a4.3 4.3 0 00-4.3 4.3v2.8L3.2 12.6h11.6l-1.5-3V6.8A4.3 4.3 0 009 2.5z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M7.3 14.6a1.8 1.8 0 003.4 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
     mais: '<circle cx="3.5" cy="9" r="1.5" fill="currentColor"/><circle cx="9" cy="9" r="1.5" fill="currentColor"/><circle cx="14.5" cy="9" r="1.5" fill="currentColor"/>'
   };
   const svg = (nome, tam = 18) =>
@@ -47,10 +48,7 @@
   const header = document.querySelector("header.tb");
   if (!header) return;
   const atual = header.dataset.pagina;
-  const marca = id => (id === atual ? ' aria-current="page"' : "") + (id === "gestao" ? " data-restrito" : "") +
-                      (id === "painel" ? ' data-pg="painel"' : "");
-  /* número de notas novas, na aba Painel (correcoes.js) */
-  const aviso = id => id === "painel" ? '<span class="tb-aviso" aria-hidden="true" hidden></span>' : "";
+  const marca = id => (id === atual ? ' aria-current="page"' : "") + (id === "gestao" ? " data-restrito" : "");
   /* endereço de outro site: abre em outra aba, com o ícone de "sai daqui" */
   const fora = href => /^https?:/.test(href);
   const alvo = href => fora(href) ? ' target="_blank" rel="noopener"' : "";
@@ -62,7 +60,7 @@
     /* as abas são só deste site; os de fora viram botão no topo, ao lado
        da calculadora, para a fileira de abas não ficar larga demais */
     abas.innerHTML = PAGINAS.filter(p => !fora(p[1])).map(([id, href, nome]) =>
-      `<a href="${href}"${marca(id)}>${svg(id)}${nome}${aviso(id)}</a>`).join("");
+      `<a href="${href}"${marca(id)}>${svg(id)}${nome}</a>`).join("");
   }
   const dir = header.querySelector(".tb-dir");
   if (dir) {
@@ -80,7 +78,7 @@
   const ORDEM_BAIXO = ["produtores", "acoes", "registro", "painel"];
   baixo.innerHTML = ORDEM_BAIXO.map(i => PAGINAS.find(p => p[0] === i)).map(([id, href, , curto]) =>
       `<a href="${href}"${marca(id)}${id === "registro" ? ' class="registrar"' : ""}>
-        <span class="ic">${svg(id)}${aviso(id)}</span>${curto}</a>`).join("")
+        <span class="ic">${svg(id)}</span>${curto}</a>`).join("")
     + `<button type="button" id="tb-mais" aria-expanded="false" aria-controls="tb-folha"
         ${maisAtivo ? 'aria-current="page"' : ""}>
         <span class="ic">${svg("mais", 20)}</span>Mais</button>`;
@@ -113,25 +111,65 @@
   window.addEventListener("tb-gestor", aplicaGestor);
   window.addEventListener("storage", e => { if (e.key === "tb-gestor") aplicaGestor(); });
 
-  /* Notas novas nos relatórios de quem está logado, dos que perderam
-     ponto (correcoes.js): número vermelho na aba Painel, que passa a
-     abrir direto a aba Notas, e no ícone do app instalado, onde o
-     aparelho deixa. */
+  /* --- sininho: notificações ---
+     Notas novas nos relatórios de quem está logado, dos que perderam
+     ponto ou foram para a auditoria (correcoes.js guarda a lista no
+     aparelho). Aparece só para quem entrou com conta. O número também
+     vai para o ícone do app instalado, onde o aparelho deixa. A lista
+     esvazia quando a pessoa abre a aba Notas do Painel. */
+  const sino = document.createElement("div");
+  sino.className = "tb-sino";
+  sino.hidden = true;
+  sino.innerHTML = `<button type="button" class="tb-sino-bt" aria-expanded="false" aria-controls="tb-notif"
+      aria-label="Notificações">${svg("sino", 20)}<span class="tb-aviso" aria-hidden="true" hidden></span></button>
+    <div class="tb-notif" id="tb-notif" role="dialog" aria-label="Notificações" hidden></div>`;
+  (header.querySelector(".tb-linha") || header.querySelector(".tb-in") || header).appendChild(sino);
+  const sinoBt = sino.querySelector(".tb-sino-bt");
+  const notif = sino.querySelector(".tb-notif");
+  const esc = t => String(t == null ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+                                             .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const dataBr = d => /^\d{4}-\d{2}-\d{2}$/.test(d || "") ? d.split("-").reverse().join("/") : "";
+
+  function desenhaNotif(x, n) {
+    const itens = (x && Array.isArray(x.itens) ? x.itens : []).slice(0, 20);
+    let corpo;
+    if (!n) {
+      corpo = `<div class="tb-notif-vazio">Nada novo por aqui.</div>`;
+    } else if (!itens.length) {
+      /* guardado por uma versão antiga, só com os ids */
+      corpo = `<ul><li><a href="/painel.html#notas"><b>${n} ${n === 1 ? "relatório seu tem" : "relatórios seus têm"} nota nova</b></a></li></ul>`;
+    } else {
+      corpo = "<ul>" + itens.map(i => `<li><a href="/painel.html#notas-${encodeURIComponent(i.id)}">
+          <b>${i.auditoria ? "Em auditoria" : "Nota nova"}</b> · ${esc(i.produtor)}
+          <small>Visita de ${dataBr(i.data)} · nota ${esc(i.nota)} ${i.classe ? "· classe " + esc(i.classe) : ""}</small></a></li>`).join("") + "</ul>";
+    }
+    notif.innerHTML = `<div class="tb-notif-tit">Notificações</div>${corpo}
+      <a class="tb-notif-todas" href="/painel.html#notas">Ver todas as notas</a>`;
+  }
+
+  function abreNotif(sim) {
+    notif.hidden = !sim;
+    sinoBt.setAttribute("aria-expanded", String(sim));
+  }
+  sinoBt.addEventListener("click", e => { e.stopPropagation(); abreNotif(notif.hidden); });
+  document.addEventListener("click", e => { if (!notif.hidden && !sino.contains(e.target)) abreNotif(false); });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && !notif.hidden) { abreNotif(false); sinoBt.focus(); }
+  });
+  /* tocar num item já no Painel: só o endereço muda, então fecha aqui */
+  notif.addEventListener("click", e => { if (e.target.closest("a")) abreNotif(false); });
+
   function aplicaAvisos() {
-    let n = 0;
-    try {
-      const x = JSON.parse(localStorage.getItem("correcoes-novas") || "null");
-      n = x && Array.isArray(x.ids) ? x.ids.length : 0;
-    } catch (e) {}
-    document.querySelectorAll(".tb-aviso").forEach(b => {
-      b.hidden = !n;
-      b.textContent = n > 9 ? "9+" : String(n);
-    });
-    document.querySelectorAll('a[data-pg="painel"]').forEach(a => {
-      a.setAttribute("href", n ? "/painel.html#notas" : "/painel.html");
-      if (n) a.setAttribute("aria-label", `Painel: ${n} ${n === 1 ? "nota nova" : "notas novas"}`);
-      else a.removeAttribute("aria-label");
-    });
+    let x = null;
+    try { x = JSON.parse(localStorage.getItem("correcoes-novas") || "null"); } catch (e) {}
+    const n = x && Array.isArray(x.ids) ? x.ids.length : 0;
+    sino.hidden = !(x && x.nome);
+    if (sino.hidden) abreNotif(false);
+    const b = sino.querySelector(".tb-aviso");
+    b.hidden = !n;
+    b.textContent = n > 9 ? "9+" : String(n);
+    sinoBt.setAttribute("aria-label", n ? `Notificações: ${n} ${n === 1 ? "nova" : "novas"}` : "Notificações");
+    desenhaNotif(x, n);
     try {
       if (n && navigator.setAppBadge) navigator.setAppBadge(n).catch(() => {});
       else if (!n && navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {});

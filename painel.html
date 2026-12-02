@@ -522,7 +522,7 @@ async function mostraPainel() {
     carregado = true;
     $("carregando").hidden = true;
     $("painel").hidden = false;
-    mostraAba(abaDoEndereco());
+    vaiDoEndereco();
   } catch (e) {
     console.error(e);
     $("carregando").hidden = true;
@@ -880,9 +880,20 @@ $("lista-correcoes").addEventListener("click", e => {
 });
 
 /* --- abas: a escolhida fica no endereço (#notas; #correcoes é o nome
-   antigo e ainda abre a aba Notas) --- */
+   antigo e ainda abre a aba Notas). O sininho da barra manda
+   #notas-<id>: abre a aba Notas já com aquele relatório aberto. --- */
 function abaDoEndereco() {
-  return /^#(notas|correcoes)$/.test(location.hash) ? "correcoes" : "registros";
+  return /^#(notas|correcoes)(-|$)/.test(location.hash) ? "correcoes" : "registros";
+}
+function vaiDoEndereco() {
+  const m = location.hash.match(/^#notas-(.+)$/);
+  const id = m ? decodeURIComponent(m[1]) : null;
+  mostraAba(abaDoEndereco());
+  if (!id) return;
+  const d = [...$("lista-correcoes").querySelectorAll("details")].find(x => x.dataset.id === id);
+  if (!d) return;
+  d.open = true;
+  d.scrollIntoView({ block: "start", behavior: "smooth" });
 }
 function mostraAba(qual) {
   const c = qual === "correcoes";
@@ -903,9 +914,9 @@ $("btn-ver-correcoes").addEventListener("click", () => {
   mostraAba("correcoes");
   window.scrollTo(0, 0);
 });
-/* o número na barra leva a /painel.html#notas: estando já aqui, só o
-   endereço muda */
-window.addEventListener("hashchange", () => mostraAba(abaDoEndereco()));
+/* o sininho leva a /painel.html#notas: estando já aqui, só o endereço
+   muda */
+window.addEventListener("hashchange", () => { if (carregado) vaiDoEndereco(); });
 
 /* Redesenha um cartão só, aberto, sem mexer no resto da lista. */
 function redesenhaCartao(v) {

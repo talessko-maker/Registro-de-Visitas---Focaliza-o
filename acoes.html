@@ -327,7 +327,7 @@ async function mostraPagina() {
     if (vinculo === null) return;           /* caiu no login */
     eu = vinculo[0] || null;
     marcaGestor(eu);                         /* aba Gestão na barra só para gestores */
-    /* notas novas nos relatórios da pessoa: número na aba Painel
+    /* notas novas nos relatórios da pessoa: aviso no sininho
        da barra (correcoes.js; em segundo plano, sem esperar) */
     CORRECOES.confere(eu, pede);
 
