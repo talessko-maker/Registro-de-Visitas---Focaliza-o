@@ -177,7 +177,7 @@ table.lista td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
   padding:4px;margin-bottom:16px;width:max-content;max-width:100%;overflow-x:auto}
 .abas-g button{background:none;color:var(--tinta-fraca);font-weight:500;font-size:14.5px;
   padding:8px 16px;border-radius:9px;white-space:nowrap}
-@media (max-width:640px){.abas-g button{padding:8px 11px;font-size:13.5px}}
+@media (max-width:640px){.abas-g{flex-wrap:wrap}.abas-g button{padding:8px 11px;font-size:13.5px}}
 .abas-g button[aria-selected="true"]{background:var(--principal);color:#fff;font-weight:600}
 /* Dekalb aberta: amarelo escuro, com o texto escuro para ler bem */
 .abas-g #aba-dekalb[aria-selected="true"]{background:#D29E00;color:#1E1A0E}
@@ -242,6 +242,8 @@ table.regua td,table.regua th{vertical-align:top}
 #dekalb button:not(.leve),#dekalb .dk-arquivo{background:#D29E00;color:#1E1A0E}
 #dekalb button:not(.leve):hover,#dekalb .dk-arquivo:hover{background:#BC8D00}
 #pagina{position:relative}
+/* aba Terra Forte: some o que é da carteira de focalizados */
+#conteudo.so-tf .so-foc,#conteudo.so-tf .col-cob{display:none}
 #dk-logo{position:absolute;top:-8px;right:0;height:64px;width:auto}
 #foc-logo{position:absolute;top:12px;right:0;height:38px;width:auto}
 @media (max-width:640px){
@@ -353,6 +355,7 @@ td.dk-menos{color:var(--alerta);font-weight:600}
 
     <div class="abas-g" role="tablist" aria-label="Visões da gestão">
       <button type="button" role="tab" id="aba-geral" aria-selected="true" aria-controls="conteudo">Focalizados</button>
+      <button type="button" role="tab" id="aba-tf" aria-selected="false" aria-controls="conteudo">Terra Forte</button>
       <button type="button" role="tab" id="aba-qualidade" aria-selected="false" aria-controls="qualidade">Nota dos relatórios</button>
       <button type="button" role="tab" id="aba-dekalb" aria-selected="false" aria-controls="dekalb" hidden>Dekalb</button>
     </div>
@@ -376,7 +379,7 @@ td.dk-menos{color:var(--alerta);font-weight:600}
         <label for="f-ate">Até</label>
         <input type="date" id="f-ate">
       </div>
-      <div>
+      <div id="caixa-origem">
         <label for="f-origem">Formulário</label>
         <select id="f-origem">
           <option value="">Os dois</option>
@@ -420,7 +423,7 @@ td.dk-menos{color:var(--alerta);font-weight:600}
         <div class="rolagem" id="g-quadro"></div>
       </section>
 
-      <div class="grade2">
+      <div class="grade2 so-foc">
         <section class="cartao">
           <h2>Situação da carteira hoje</h2>
           <p class="explica">Produtores com cada item marcado, entre todos da carteira.
@@ -557,6 +560,9 @@ let visitas = [];      /* todas as visitas */
 let marcas = {};       /* visita_id -> cumprida (a marcação mais recente) */
 let situacao = {};     /* consultor|produtor -> situação atual */
 let notas = new Map(); /* visita_id -> avaliação de qualidade (avaliador.js) */
+/* Formulário que a aba escolhe: Focalizados -> focalizacao, Terra Forte
+   -> terra-forte; nas outras abas vale o filtro "Formulário". */
+let origemAba = "focalizacao";
 let qMostrar = 50;     /* quantos relatórios a lista mostra antes do "Mostrar mais" */
 
 const hoje = (() => {
@@ -690,7 +696,7 @@ function periodo() {
 
 function noPeriodo() {
   const [de, ate] = periodo();
-  const origem = $("f-origem").value;
+  const origem = origemAba || $("f-origem").value;
   return visitas.filter(v => v.data_visita >= de && v.data_visita <= ate &&
                              (!origem || v.origem === origem));
 }
@@ -738,9 +744,12 @@ function desenhaTiles(vs) {
 
   $("tiles").innerHTML =
     tile("Visitas", num(vs.length),
-         `${new Set(vs.map(autor)).size} pessoas fizeram relatórios`) +
-    tile("Cobertura da carteira", pct(daCarteira, carteira) + "%",
-         `${daCarteira} de ${carteira} produtores visitados`) +
+         (n => `${n} ${n === 1 ? "pessoa fez relatório" : "pessoas fizeram relatórios"}`)(new Set(vs.map(autor)).size)) +
+    (origemAba === "terra-forte"
+      /* a carteira é dos focalizados: no Terra Forte, quantos produtores */
+      ? tile("Produtores visitados", num(new Set(vs.map(v => v.produtor)).size), "diferentes, no período")
+      : tile("Cobertura da carteira", pct(daCarteira, carteira) + "%",
+             `${daCarteira} de ${carteira} produtores visitados`)) +
     tile("Ações cumpridas", acoes.length ? pct(feitas, acoes.length) + "%" : "—",
          `${feitas} de ${acoes.length} ações combinadas`) +
     tile("Ações vencidas", num(vencidas), "prazo passou e não foi marcada",
@@ -845,7 +854,7 @@ function desenhaQuadro(vs) {
 
   $("g-quadro").innerHTML = `
     <table class="quadro">
-      <thead><tr><th>Pessoa</th><th>Relatórios feitos</th><th>Visitas na carteira</th><th>Cobertura da carteira</th>
+      <thead><tr><th>Pessoa</th><th>Relatórios feitos</th><th>Visitas na carteira</th><th class="col-cob">Cobertura da carteira</th>
         <th>Ações (cumpridas · no prazo · vencidas)</th><th>Última visita</th></tr></thead>
       <tbody>${linhas.map(l => {
         const d = l.ultima ? dias(l.ultima, hoje) : null;
@@ -853,7 +862,7 @@ function desenhaQuadro(vs) {
           <td>${escapa(l.n)}</td>
           <td class="n">${l.relatorios}</td>
           <td class="n">${l.carteira || l.visitas ? l.visitas : "—"}</td>
-          <td><div class="mini">
+          <td class="col-cob"><div class="mini">
             ${l.carteira ? `<div class="trilho" tabindex="0"
                data-dica="${escapa(l.n)}: ${l.cobertos} de ${l.carteira} produtores visitados">
                <div class="preenche" style="width:${pct(l.cobertos, l.carteira)}%"></div></div>
@@ -1109,25 +1118,36 @@ $("f-periodo").addEventListener("change", () => {
 /* --- abas: a escolhida fica no endereço (#qualidade, #dekalb) --- */
 function mostraAba(qual) {
   if (qual === "dekalb" && $("aba-dekalb").hidden) qual = "geral";
-  for (const [aba, painel] of [["geral", "conteudo"], ["qualidade", "qualidade"], ["dekalb", "dekalb"]]) {
-    $("aba-" + aba).setAttribute("aria-selected", String(aba === qual));
-    $(painel).hidden = aba !== qual;
-  }
+  const painelDe = { geral: "conteudo", tf: "conteudo", qualidade: "qualidade", dekalb: "dekalb" };
+  for (const aba of Object.keys(painelDe)) $("aba-" + aba).setAttribute("aria-selected", String(aba === qual));
+  for (const p of ["conteudo", "qualidade", "dekalb"]) $(p).hidden = painelDe[qual] !== p;
+  /* Focalizados e Terra Forte: o mesmo painel, cada um só com o seu
+     formulário; a carteira (cobertura, situação, sem visita) é só dos
+     focalizados. Na Nota dos relatórios vale o filtro "Formulário". */
+  const antes = origemAba;
+  origemAba = qual === "geral" ? "focalizacao" : qual === "tf" ? "terra-forte" : null;
+  $("caixa-origem").hidden = qual === "geral" || qual === "tf";
+  $("conteudo").classList.toggle("so-tf", qual === "tf");
+  if (antes !== origemAba && visitas.length) desenha();
   /* o período e o formulário valem para as visitas, não para a Dekalb */
   $("filtros-gerais").hidden = qual === "dekalb";
   $("dk-logo").hidden = qual !== "dekalb";
   $("foc-logo").hidden = qual !== "geral";
-  history.replaceState(null, "", qual === "geral" ? location.pathname + location.search : "#" + qual);
+  history.replaceState(null, "", qual === "geral" ? location.pathname + location.search
+                                 : "#" + (qual === "tf" ? "terra-forte" : qual));
   if (qual === "dekalb") DEKALB_UI.abre();
 }
 /* Quem só vê a Dekalb: some a Visão geral e a Qualidade. */
 function soDekalb(sim) {
   $("aba-geral").hidden = sim;
+  $("aba-tf").hidden = sim;
   $("aba-qualidade").hidden = sim;
 }
 const abaPedida = () => location.hash === "#qualidade" ? "qualidade"
-                      : location.hash === "#dekalb" ? "dekalb" : "geral";
+                      : location.hash === "#dekalb" ? "dekalb"
+                      : location.hash === "#terra-forte" ? "tf" : "geral";
 $("aba-geral").addEventListener("click", () => mostraAba("geral"));
+$("aba-tf").addEventListener("click", () => mostraAba("tf"));
 $("aba-qualidade").addEventListener("click", () => mostraAba("qualidade"));
 $("aba-dekalb").addEventListener("click", () => mostraAba("dekalb"));
 
