@@ -235,6 +235,11 @@ table.regua td,table.regua th{vertical-align:top}
   .rel>summary .quem,.rel>summary .orig{display:none}
 }
 /* ---------- Dekalb: geração de demanda (dekalb.js) ---------- */
+/* tudo da Dekalb em amarelo escuro, no lugar do azul: barras, botões,
+   etiquetas e destaques (o mesmo amarelo da aba aberta) */
+#dekalb{--serie:#D29E00;--principal:#7A5C00;--marcado:#FBF3DC;--apoio:#D29E00}
+#dekalb button:not(.leve),#dekalb .dk-arquivo{background:#D29E00;color:#1E1A0E}
+#dekalb button:not(.leve):hover,#dekalb .dk-arquivo:hover{background:#BC8D00}
 #dekalb input[type=text],#dekalb textarea{
   width:100%;padding:10px 12px;border:1px solid var(--linha);border-radius:var(--raio);
   background:#fff;color:var(--tinta);font:inherit;font-size:16px;box-sizing:border-box}
