@@ -560,7 +560,6 @@ header.tb{font-family:Poppins,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto
     </div>
     <button class="btn" type="button" data-act="reset">Limpar marcações dos check-lists</button>
     <button class="btn" type="button" data-act="theme">Alternar tema claro/escuro</button>
-    <button class="btn" type="button" data-act="print">Imprimir</button>
   </div>
 </aside>
 <main><div class="wrap">
@@ -892,7 +891,6 @@ document.addEventListener("click", e => {
   const c = e.target.closest("[data-copy]"); if (c) { try { navigator.clipboard.writeText(c.dataset.copy); const o = c.textContent; c.textContent = "Copiado"; setTimeout(() => c.textContent = o, 1500); } catch(err) {} return; }
   const a = e.target.closest("[data-act]"); if (!a) return;
   const act = a.dataset.act;
-  if (act === "print") window.print();
   if (act === "theme") { const r = document.documentElement; const dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; r.dataset.theme = dark ? "light" : "dark"; }
   if (act === "reset") {
     const scope = current ? MIPS[current].short : "todos os manuais";
