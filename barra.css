@@ -55,6 +55,10 @@ header.tb p{margin:4px 0 0;font-size:13px;font-weight:400;color:#C3D8F2;line-hei
 .tb-mais{order:2}
 .tb-sino{order:3}
 #btn-sair{order:4}
+.tb-recolhe{order:5}
+/* barra recolhida: some tudo menos o título, o sininho e a seta */
+header.tb.tb-recolhido .tb-menu > a,header.tb.tb-recolhido .tb-mais,
+header.tb.tb-recolhido #quem-entrou,header.tb.tb-recolhido #btn-sair{display:none!important}
 .tb-abas{display:none}
 
 .tb-btn{
@@ -86,6 +90,16 @@ header.tb p{margin:4px 0 0;font-size:13px;font-weight:400;color:#C3D8F2;line-hei
 .tb-mais-item svg{flex:none;color:var(--principal)}
 .tb-mais-item:hover,.tb-mais-item:focus-visible{background:var(--marcado)}
 .tb-mais-item[aria-current="page"]{font-weight:600}
+
+/* ---------- seta que recolhe a barra ---------- */
+.tb-recolhe{
+  display:grid;place-items:center;height:36px;min-width:42px;padding:0 10px;border-radius:10px;
+  border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.14);color:#fff;cursor:pointer;flex:none;
+}
+.tb-recolhe:hover{background:rgba(255,255,255,.24)}
+.tb-recolhe:focus-visible{outline:3px solid #9CC3F0;outline-offset:2px}
+.tb-recolhe svg{transition:transform .15s}
+header.tb.tb-recolhido .tb-recolhe svg{transform:rotate(180deg)}
 
 /* ---------- sininho de notificações (barra.js, correcoes.js) ---------- */
 .tb-sino{position:relative;flex:none}

@@ -1023,6 +1023,11 @@ function mostraErro(msg) {
    novo ao salvar; vai junto do registro em extras.local. Não acompanha
    ninguém: são só esses dois pedidos, por registro. Sem permissão ou sem
    GPS, o registro sai normalmente, marcado com o motivo. */
+/* DESLIGADO por enquanto (03/12/2026), como no formulário da Focalização:
+   não pede o local. O registro sai com extras.local = { erro: "desligado" },
+   e a Gestão não o conta. Para religar, troque para true. */
+const PEDIR_LOCAL = false;
+
 function pegaLocal(espera = 12000) {
   return new Promise(ok => {
     if (!("geolocation" in navigator)) return ok({ erro: "indisponivel" });
@@ -1036,7 +1041,7 @@ function pegaLocal(espera = 12000) {
 }
 let localInicio = null;      /* posição de quando o preenchimento começou */
 function pedeLocalInicio() {
-  if (localInicio) return;
+  if (!PEDIR_LOCAL || localInicio) return;
   localInicio = { erro: "aguardando" };
   pegaLocal().then(l => { localInicio = l; });
 }
@@ -1093,9 +1098,11 @@ form.addEventListener("submit", async e => {
      leva o local, só o registro que vai para a fila e para o banco. */
   const saiuPdf = baixaPdf(registro);
 
-  btnEnviar.textContent = "Registrando o local…";
-  registro.local = await localDoRegistro();
-  localInicio = null;          /* o próximo registro pede de novo */
+  if (PEDIR_LOCAL) {
+    btnEnviar.textContent = "Registrando o local…";
+    registro.local = await localDoRegistro();
+    localInicio = null;        /* o próximo registro pede de novo */
+  } else registro.local = { erro: "desligado" };
   btnEnviar.textContent = "Salvando…";
 
   let texto;
@@ -1136,7 +1143,7 @@ form.addEventListener("submit", async e => {
 
   ultimo = registro;
   const l = registro.local || {};
-  texto += l.lat != null
+  if (l.erro !== "desligado") texto += l.lat != null
     ? ` Local da visita registrado (precisão de ${l.precisao_m} m).`
     : l.erro === "negado"
       ? " O local da visita não foi registrado: a localização está bloqueada para este app no celular."

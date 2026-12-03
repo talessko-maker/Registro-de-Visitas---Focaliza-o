@@ -16,6 +16,7 @@
 
   const ICONE = {
     barter: '<path d="M3 6h10.5M11 3.5L13.5 6 11 8.5M15 12H4.5M7 9.5L4.5 12 7 14.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>',
+    seta: '<path d="M4.5 11.5L9 7l4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
     menu: '<path d="M3 5h12M3 9h12M3 13h12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
     nova: '<path d="M9 3.6v10.8M3.6 9h10.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
     registro: '<path d="M3 14.8V12l8.2-8.2a1.6 1.6 0 012.3 0l.6.6a1.6 1.6 0 010 2.3L5.9 15H3.2" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 5l3 3" stroke="currentColor" stroke-width="1.5"/>',
@@ -79,6 +80,30 @@
   const visiveis = PAGINAS.filter(p => (p[3] || p[0]) !== atual);
   menu.innerHTML = visiveis.filter(p => p[4] !== "mais").map(([id, href, nome]) => link(id, href, nome, "tb-btn")).join("");
   dir.appendChild(menu);
+
+  /* --- seta ao lado do "Sair": esconde e mostra os botões da barra ---
+     Recolhida, a barra fica só com o título, o sininho e a seta (virada
+     para baixo). A escolha fica guardada no aparelho e vale para todas as
+     páginas. */
+  const recolhe = document.createElement("button");
+  recolhe.type = "button";
+  recolhe.className = "tb-recolhe";
+  recolhe.innerHTML = svg("seta", 18);
+  dir.appendChild(recolhe);
+  function aplicaRecolhido(sim) {
+    header.classList.toggle("tb-recolhido", sim);
+    recolhe.setAttribute("aria-expanded", String(!sim));
+    recolhe.setAttribute("aria-label", sim ? "Mostrar os botões da barra" : "Esconder os botões da barra");
+    recolhe.title = sim ? "Mostrar os botões" : "Esconder os botões";
+  }
+  let recolhido = false;
+  try { recolhido = localStorage.getItem("tb-recolhido") === "1"; } catch (e) {}
+  aplicaRecolhido(recolhido);
+  recolhe.addEventListener("click", () => {
+    recolhido = !recolhido;
+    try { recolhido ? localStorage.setItem("tb-recolhido", "1") : localStorage.removeItem("tb-recolhido"); } catch (e) {}
+    aplicaRecolhido(recolhido);
+  });
 
   /* --- menu de três riscos: MIP, calculadora e simulador --- */
   const mais = document.createElement("div");
