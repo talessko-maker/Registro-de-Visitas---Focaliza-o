@@ -6,7 +6,7 @@
    Ao publicar uma versão nova, troque o número em VERSAO. Isso apaga
    o cache antigo e força o aparelho a buscar tudo de novo.
    =================================================================== */
-const VERSAO = "v52";
+const VERSAO = "v53";
 const CACHE_APP    = `registro-focalizacao-${VERSAO}`;
 const CACHE_FONTES = `registro-focalizacao-fontes-${VERSAO}`;
 /* Manuais (MIP) marcados como "Disponibilizar offline" na própria
@@ -27,7 +27,9 @@ const PAGINAS = {
   "/produtores.html": "/produtores.html",
   "/produtores":      "/produtores.html",
   "/gestao.html":     "/gestao.html",
-  "/gestao":          "/gestao.html"
+  "/gestao":          "/gestao.html",
+  "/barter.html":     "/barter.html",
+  "/barter":          "/barter.html"
 };
 
 /* Arquivos guardados já na instalação. */
@@ -44,6 +46,9 @@ const ESSENCIAIS = [
   "/dekalb-logo.png",
   "/focalizacao-logo.png",
   "/terraforte-logo.png",
+  "/barter.html",
+  "/vendor/jspdf-2.5.1.umd.min.js",
+  "/vendor/jspdf.plugin.autotable-3.8.2.min.js",
   "/local.js",
   "/carteira.js",
   "/barra.js",

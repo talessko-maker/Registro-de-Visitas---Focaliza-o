@@ -51,8 +51,9 @@
     ["gestao",     "/gestao.html",     "Gestão"],
     ["mip",        "/mip-semente.html#ocorrencia-semente", "MIP Semente de Soja", "mip", "mais"],
     ["calculadora", CALCULADORA,       "Calculadora AcessaAgro", "calculadora", "mais"],
-    /* simulador de barter dos consultores: outro app, mesmo banco */
-    ["barter",     "https://app-orcamento-2.vercel.app/", "Simulador de Barter", "barter", "mais"]
+    /* simulador de barter: mora dentro deste app (barter.html), com o mesmo
+       login e funcionando sem internet */
+    ["barter",     "/barter.html",     "Simulador de Barter", "barter", "mais"]
   ];
 
   const header = document.querySelector("header.tb");
@@ -89,28 +90,6 @@
   document.addEventListener("click", e => { if (!maisLista.hidden && !mais.contains(e.target)) abreMais(false); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !maisLista.hidden) { abreMais(false); maisBt.focus(); } });
   maisLista.addEventListener("click", e => { if (e.target.closest("a")) setTimeout(() => abreMais(false), 0); });
-
-  /* Simulador de Barter: outro app, mesmas contas (mesmo Supabase). O
-     botão leva o acesso de quem está logado aqui no fim do endereço
-     (#entrar=…), e o simulador guarda e apaga o endereço na hora.
-     Vai SÓ o acesso, que vence em até 1 hora — nunca a renovação: o
-     Supabase troca a renovação a cada uso e, se os dois apps usassem a
-     mesma, derrubaria as duas sessões. Depois de 1 hora o simulador pede
-     a senha uma vez e passa a ter a sessão dele. */
-  const barter = dir.querySelector('a[data-pg="barter"]');
-  if (barter) {
-    const base = barter.getAttribute("href");
-    const leva = () => {
-      let s = null;
-      try { s = JSON.parse(localStorage.getItem("painel-sessao") || "null"); } catch (e) {}
-      barter.href = s && s.access_token && s.expira_em > Date.now() + 120000
-        ? base + "#entrar=" + encodeURIComponent(s.access_token) : base;
-      /* o endereço com o acesso não fica no botão depois do clique */
-      setTimeout(() => { barter.href = base; }, 0);
-    };
-    barter.addEventListener("click", leva);
-    barter.addEventListener("auxclick", leva);
-  }
 
   /* Gestão só para os gestores: a marca fica no aparelho depois do login
      (sessao.js, marcaGestor) e some quando a pessoa sai. */
