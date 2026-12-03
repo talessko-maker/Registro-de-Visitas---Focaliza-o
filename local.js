@@ -28,7 +28,7 @@ function localMapa(l) {
 
 /* Linhas <dt>/<dd> para uma lista de dados do registro. */
 function localHtml(l) {
-  if (!l) return "";
+  if (!l || l.erro === "desligado") return "";   /* captura desligada: não mostra nada */
   if (l.lat == null) {
     return `<dt>Local do registro</dt><dd>não registrado — ${LOCAL_MOTIVO[l.erro] || "sem GPS"}</dd>`;
   }
@@ -39,6 +39,9 @@ function localHtml(l) {
 
 /* O registro deveria ter local? (feito depois que a captura começou) */
 function localEsperado(v) {
+  const l = v.extras && v.extras.local;
+  /* feito com a captura desligada (PEDIR_LOCAL, no index.html): não conta */
+  if (l && l.erro === "desligado") return false;
   return (v.registrado_em || "").slice(0, 10) >= LOCAL_DESDE;
 }
 const temLocal = v => !!(v.extras && v.extras.local && v.extras.local.lat != null);

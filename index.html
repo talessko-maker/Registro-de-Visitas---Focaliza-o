@@ -773,6 +773,12 @@ function mostraErro(msg) {
    GPS, o registro sai normalmente, marcado com o motivo. Funciona sem
    internet (o GPS não depende de sinal de dados). Fica só no sistema:
    o PDF do relatório não leva o local. */
+/* DESLIGADO por enquanto (03/12/2026): o formulário não pede o local.
+   Os registros saem com extras.local = { erro: "desligado" }, e a Gestão
+   não os conta na porcentagem de local registrado. Para religar, troque
+   para true. */
+const PEDIR_LOCAL = false;
+
 function pegaLocal(espera = 12000) {
   return new Promise(ok => {
     if (!("geolocation" in navigator)) return ok({ erro: "indisponivel" });
@@ -785,7 +791,7 @@ function pegaLocal(espera = 12000) {
 }
 let localInicio = null;      /* posição de quando o preenchimento começou */
 function pedeLocalInicio() {
-  if (localInicio) return;
+  if (!PEDIR_LOCAL || localInicio) return;
   localInicio = { erro: "aguardando" };
   pegaLocal().then(l => { localInicio = l; });
 }
@@ -835,9 +841,11 @@ form.addEventListener("submit", async e => {
   };
 
   btnEnviar.disabled = true;
-  btnEnviar.textContent = "Registrando o local…";
-  registro.local = await localDoRegistro();
-  localInicio = null;          /* o próximo registro pede de novo */
+  if (PEDIR_LOCAL) {
+    btnEnviar.textContent = "Registrando o local…";
+    registro.local = await localDoRegistro();
+    localInicio = null;        /* o próximo registro pede de novo */
+  } else registro.local = { erro: "desligado" };
   btnEnviar.textContent = "Salvando…";
 
   /* 1. o PDF sai sempre, com ou sem sinal */
@@ -888,7 +896,7 @@ form.addEventListener("submit", async e => {
     desenhaRascunhos();
   }
   const l = registro.local || {};
-  texto += l.lat != null
+  if (l.erro !== "desligado") texto += l.lat != null
     ? " Local da visita registrado."
     : l.erro === "negado"
       ? " O local da visita não foi registrado: a localização está bloqueada para este app no celular."
