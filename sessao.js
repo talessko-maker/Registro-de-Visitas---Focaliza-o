@@ -25,16 +25,27 @@ function esquece() {
   window.dispatchEvent(new Event("tb-correcoes"));
 }
 
+/* compara sem maiúscula nem acento: "pedrom" = "Pedrom" */
+const igualNome = t => (t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase();
+
+/* Quem abre a aba Dekalb da Gestão: admin, ou o nome na lista DEKALB
+   (carteira.js). O banco confere de novo (vejo_dekalb, no schema.sql). */
+function acessoDekalb(vinculo) {
+  return !!(vinculo && (vinculo.admin || (typeof DEKALB !== "undefined" &&
+            DEKALB.some(n => igualNome(n) === igualNome(vinculo.nome)))));
+}
+
 /* Marca no aparelho se quem entrou é gestor (admin e na lista GESTORES,
-   em carteira.js): a barra mostra a aba Gestão só para eles. Devolve se é. */
+   em carteira.js): a barra mostra a aba Gestão só para eles — e para
+   quem só vê a Dekalb, que entra direto nessa aba. Devolve se é gestor. */
 function marcaGestor(vinculo) {
-  /* compara sem maiúscula nem acento: "pedrom" = "Pedrom" */
-  const igual = t => (t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase();
   const sim = !!(vinculo && vinculo.admin && typeof GESTORES !== "undefined" &&
-                 GESTORES.some(g => igual(g) === igual(vinculo.nome)));
+                 GESTORES.some(g => igualNome(g) === igualNome(vinculo.nome)));
   try {
     if (sim) localStorage.setItem("tb-gestor", "1");
     else localStorage.removeItem("tb-gestor");
+    if (acessoDekalb(vinculo)) localStorage.setItem("tb-dekalb", "1");
+    else localStorage.removeItem("tb-dekalb");
   } catch (e) {}
   window.dispatchEvent(new Event("tb-gestor"));
   return sim;

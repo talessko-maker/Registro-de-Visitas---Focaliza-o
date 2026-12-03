@@ -232,6 +232,46 @@ table.regua td,table.regua th{vertical-align:top}
   .rel>summary{grid-template-columns:72px minmax(0,1fr) 70px 16px}
   .rel>summary .quem,.rel>summary .orig{display:none}
 }
+/* ---------- Dekalb: geração de demanda (dekalb.js) ---------- */
+#dekalb input[type=text],#dekalb textarea{
+  width:100%;padding:10px 12px;border:1px solid var(--linha);border-radius:var(--raio);
+  background:#fff;color:var(--tinta);font:inherit;font-size:16px;box-sizing:border-box}
+#dekalb textarea{resize:vertical;min-height:60px}
+.dk-topo{display:flex;gap:12px 20px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
+.dk-topo>div:last-child:not(:first-child){min-width:150px}
+.dk-titulo{font-size:17px;font-weight:600;margin:0}
+.dk-topo .explica{margin:2px 0 0;font-size:13px;color:var(--tinta-fraca)}
+.dk-acoes{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.dk-acoes button{padding:10px 16px;font-size:14.5px}
+#dekalb button.leve{background:#fff;color:var(--principal);border:1px solid var(--linha)}
+#dekalb button.leve:hover{background:var(--marcado)}
+.dk-arquivo{position:relative;display:inline-flex;align-items:center;margin:0;cursor:pointer;
+  background:var(--principal);color:#fff;border-radius:var(--raio);padding:10px 16px;font-size:14.5px;font-weight:600}
+.dk-arquivo input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.dk-arquivo:focus-within{outline:2.5px solid var(--apoio);outline-offset:2px}
+.dk-estado{font-size:13.5px;color:var(--tinta-fraca)}
+.dk-estado.falhou{color:var(--alerta)}
+.dk-estado.ok{color:#1F6B35;font-weight:500}
+.dk-avisos{margin:0 0 10px;padding:10px 12px 10px 28px;background:#FFF8EC;border:1px solid #F1D9A6;
+  border-radius:10px;font-size:13.5px;color:#5C3B00}
+.dk-linha>summary{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto 20px}
+.dk-tags{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.dk-tag{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.dk-tag.bon{background:#E7F3EA;color:#1F6B35}
+.dk-tag.paga{background:var(--marcado);color:var(--principal)}
+.dk-ficha{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px 18px;margin:4px 0 0}
+.dk-ficha dt{font-size:12px;color:var(--tinta-fraca)}
+.dk-ficha dd{margin:0 0 6px;font-size:14px;overflow-wrap:anywhere}
+.dk-form{padding:4px 0 8px}
+.dk-campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 14px}
+.dk-campos .largo{grid-column:1/-1}
+#dk-novo-form .dk-form{border:1px solid var(--linha);border-radius:12px;padding:12px;margin-bottom:12px;background:var(--fundo)}
+td.dk-mais{color:#1F6B35;font-weight:600}
+td.dk-menos{color:var(--alerta);font-weight:600}
+@media (max-width:640px){
+  .dk-linha>summary{grid-template-columns:minmax(0,1fr) auto 16px}
+  .dk-linha>summary .quem{display:none}
+}
 .recarregando{opacity:.55;transition:opacity .15s}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -294,9 +334,10 @@ table.regua td,table.regua th{vertical-align:top}
     <div class="abas-g" role="tablist" aria-label="Visões da gestão">
       <button type="button" role="tab" id="aba-geral" aria-selected="true" aria-controls="conteudo">Visão geral</button>
       <button type="button" role="tab" id="aba-qualidade" aria-selected="false" aria-controls="qualidade">Qualidade dos relatórios</button>
+      <button type="button" role="tab" id="aba-dekalb" aria-selected="false" aria-controls="dekalb" hidden>Dekalb</button>
     </div>
 
-    <div class="filtros">
+    <div class="filtros" id="filtros-gerais">
       <div>
         <label for="f-periodo">Período</label>
         <select id="f-periodo">
@@ -461,6 +502,10 @@ table.regua td,table.regua th{vertical-align:top}
         </details>
       </section>
     </div>
+    <!-- ================= DEKALB — GERAÇÃO DE DEMANDA (dekalb.js) ================= -->
+    <div id="dekalb" role="tabpanel" aria-labelledby="aba-dekalb" hidden>
+      <div id="dk-conteudo"></div>
+    </div>
   </section>
 
   <div class="carregando" id="carregando" hidden>Carregando…</div>
@@ -472,6 +517,7 @@ table.regua td,table.regua th{vertical-align:top}
 <script src="/sessao.js"></script>
 <script src="/local.js"></script>
 <script src="/avaliador.js"></script>
+<script src="/dekalb.js"></script>
 
 <script>
 /* ===================================================================
@@ -522,6 +568,8 @@ function mostraLogin(aviso) {
   $("pagina").hidden = true;
   $("so-admin").hidden = true;
   $("carregando").hidden = true;
+  DEKALB_UI.limpa();
+  soDekalb(false);
   $("sessao").hidden = true;
   $("entrada").hidden = false;
   if (aviso) {
@@ -541,12 +589,20 @@ async function mostraPagina() {
     const vinculo = await pede("/rest/v1/consultores?select=nome,admin");
     if (vinculo === null) return;
     /* Só admin E da lista GESTORES (carteira.js): a nota de qualidade dos
-       relatórios e os números da equipe ficam com a gestão. */
-    if (!marcaGestor(vinculo[0])) {
+       relatórios e os números da equipe ficam com a gestão. Quem cuida
+       da Dekalb (admin ou lista DEKALB) entra só na aba Dekalb. */
+    const gestor = marcaGestor(vinculo[0]);
+    const dekalb = acessoDekalb(vinculo[0]);
+    $("aba-dekalb").hidden = !dekalb;
+    if (!gestor) {
       $("carregando").hidden = true;
-      $("so-admin").hidden = false;
+      if (!dekalb) { $("so-admin").hidden = false; return; }
+      soDekalb(true);
+      $("pagina").hidden = false;
+      mostraAba("dekalb");
       return;
     }
+    soDekalb(false);
 
     /* Marcações e situação falham sozinhas: sem elas os gráficos de
        visita ainda servem, e os outros mostram vazio. */
@@ -589,6 +645,7 @@ async function mostraPagina() {
     $("carregando").hidden = true;
     $("pagina").hidden = false;
     desenha();
+    mostraAba(abaPedida());
   } catch (e) {
     console.error(e);
     $("carregando").hidden = true;
@@ -1029,18 +1086,28 @@ $("f-periodo").addEventListener("change", () => {
 });
 ["f-de", "f-ate", "f-origem"].forEach(id => $(id).addEventListener("change", desenha));
 
-/* --- abas: a escolhida fica no endereço (#qualidade) --- */
+/* --- abas: a escolhida fica no endereço (#qualidade, #dekalb) --- */
 function mostraAba(qual) {
-  const q = qual === "qualidade";
-  $("aba-geral").setAttribute("aria-selected", String(!q));
-  $("aba-qualidade").setAttribute("aria-selected", String(q));
-  $("conteudo").hidden = q;
-  $("qualidade").hidden = !q;
-  history.replaceState(null, "", q ? "#qualidade" : location.pathname + location.search);
+  if (qual === "dekalb" && $("aba-dekalb").hidden) qual = "geral";
+  for (const [aba, painel] of [["geral", "conteudo"], ["qualidade", "qualidade"], ["dekalb", "dekalb"]]) {
+    $("aba-" + aba).setAttribute("aria-selected", String(aba === qual));
+    $(painel).hidden = aba !== qual;
+  }
+  /* o período e o formulário valem para as visitas, não para a Dekalb */
+  $("filtros-gerais").hidden = qual === "dekalb";
+  history.replaceState(null, "", qual === "geral" ? location.pathname + location.search : "#" + qual);
+  if (qual === "dekalb") DEKALB_UI.abre();
 }
+/* Quem só vê a Dekalb: some a Visão geral e a Qualidade. */
+function soDekalb(sim) {
+  $("aba-geral").hidden = sim;
+  $("aba-qualidade").hidden = sim;
+}
+const abaPedida = () => location.hash === "#qualidade" ? "qualidade"
+                      : location.hash === "#dekalb" ? "dekalb" : "geral";
 $("aba-geral").addEventListener("click", () => mostraAba("geral"));
 $("aba-qualidade").addEventListener("click", () => mostraAba("qualidade"));
-mostraAba(location.hash === "#qualidade" ? "qualidade" : "geral");
+$("aba-dekalb").addEventListener("click", () => mostraAba("dekalb"));
 
 /* --- lista de relatórios --- */
 ["q-pessoa", "q-classe", "q-alerta"].forEach(id => $(id).addEventListener("change", () => {

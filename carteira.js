@@ -83,6 +83,11 @@ const RELATORES = ["Yuri", "Guilherme", "Tales"];
    Marcos" para o dia em que o vínculo ganhar o nome completo. */
 const GESTORES = ["Tales", "Pedro Marcos", "Pedrom"];
 
+/* Quem cuida da geração de demanda da Dekalb: além dos admins, só estes
+   abrem a aba Dekalb da Gestão (e só ela). A regra de verdade está no
+   banco, em vejo_dekalb() (banco/schema.sql, 2.7): mudou aqui, mude lá. */
+const DEKALB = ["Andrei"];
+
 /* -------------------------------------------------------------------
    3. SITUAÇÃO DO PRODUTOR
    id, rótulo, explicação curta (opcional). Marcada na página dos

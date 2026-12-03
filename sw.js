@@ -6,7 +6,7 @@
    Ao publicar uma versão nova, troque o número em VERSAO. Isso apaga
    o cache antigo e força o aparelho a buscar tudo de novo.
    =================================================================== */
-const VERSAO = "v40";
+const VERSAO = "v41";
 const CACHE_APP    = `registro-focalizacao-${VERSAO}`;
 const CACHE_FONTES = `registro-focalizacao-fontes-${VERSAO}`;
 /* Manuais (MIP) marcados como "Disponibilizar offline" na própria
@@ -40,6 +40,7 @@ const ESSENCIAIS = [
   "/sessao.js",
   "/avaliador.js",
   "/correcoes.js",
+  "/dekalb.js",
   "/local.js",
   "/carteira.js",
   "/barra.js",

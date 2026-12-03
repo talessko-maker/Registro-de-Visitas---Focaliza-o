@@ -115,7 +115,7 @@ input[type=date],input[type=time]{min-width:0;max-width:100%;box-sizing:border-b
 input::-webkit-date-and-time-value{text-align:left}
 
 /* Gestão: escondida para quem não é gestor (barra.js põe body.tb-gestor) */
-body:not(.tb-gestor) [data-restrito]{display:none!important}
+body:not(.tb-gestor):not(.tb-dekalb) [data-restrito]{display:none!important}
 
 /* ---------- celular ---------- */
 @media (max-width:760px){

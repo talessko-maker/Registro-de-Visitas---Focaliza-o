@@ -95,13 +95,20 @@
   /* Gestão só para os gestores: a marca fica no aparelho depois do login
      (sessao.js, marcaGestor) e some quando a pessoa sai. */
   function aplicaGestor() {
-    let sim = false;
-    try { sim = localStorage.getItem("tb-gestor") === "1"; } catch (e) {}
+    let sim = false, dk = false;
+    try {
+      sim = localStorage.getItem("tb-gestor") === "1";
+      dk = localStorage.getItem("tb-dekalb") === "1";
+    } catch (e) {}
     document.body.classList.toggle("tb-gestor", sim);
+    /* quem só vê a Dekalb também tem o botão Gestão, que abre direto nela */
+    document.body.classList.toggle("tb-dekalb", dk);
+    const g = menu.querySelector('a[data-pg="gestao"]');
+    if (g) g.setAttribute("href", !sim && dk ? "/gestao.html#dekalb" : "/gestao.html");
   }
   aplicaGestor();
   window.addEventListener("tb-gestor", aplicaGestor);
-  window.addEventListener("storage", e => { if (e.key === "tb-gestor") aplicaGestor(); });
+  window.addEventListener("storage", e => { if (e.key === "tb-gestor" || e.key === "tb-dekalb") aplicaGestor(); });
 
   /* --- sininho: notificações ---
      Notas novas nos relatórios de quem está logado, dos que perderam
