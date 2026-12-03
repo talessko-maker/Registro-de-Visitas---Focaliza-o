@@ -39,7 +39,7 @@
   const PAGINAS = [
     ["nova",       "/",                "Nova visita",  "registro"],
     /* o formulário do site Terra Forte: outro endereço, abre em outra aba */
-    ["tf",         "https://registro-de-visitas-tf-theta.vercel.app/", "Registro Terra Forte"],
+    ["tf",         "https://registro-de-visitas-tf-theta.vercel.app/", "Registro Terra Forte (para os produtores não focalizados)"],
     ["produtores", "/produtores.html", "Produtores"],
     ["acoes",      "/acoes.html",      "Ações"],
     ["painel",     "/painel.html",     "Painel"],
