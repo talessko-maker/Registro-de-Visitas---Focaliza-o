@@ -240,6 +240,9 @@ table.regua td,table.regua th{vertical-align:top}
 #dekalb{--serie:#D29E00;--principal:#7A5C00;--marcado:#FBF3DC;--apoio:#D29E00}
 #dekalb button:not(.leve),#dekalb .dk-arquivo{background:#D29E00;color:#1E1A0E}
 #dekalb button:not(.leve):hover,#dekalb .dk-arquivo:hover{background:#BC8D00}
+#pagina{position:relative}
+#dk-logo{position:absolute;top:-8px;right:0;height:64px;width:auto}
+@media (max-width:640px){#dk-logo{position:static;display:block;height:46px;margin:0 0 8px auto}}
 #dekalb input[type=text],#dekalb textarea{
   width:100%;padding:10px 12px;border:1px solid var(--linha);border-radius:var(--raio);
   background:#fff;color:var(--tinta);font:inherit;font-size:16px;box-sizing:border-box}
@@ -339,6 +342,8 @@ td.dk-menos{color:var(--alerta);font-weight:600}
 
   <!-- ================= PÁGINA ================= -->
   <section id="pagina" hidden>
+    <!-- logo da Dekalb no canto de cima, só com a aba Dekalb aberta -->
+    <img id="dk-logo" src="/dekalb-logo.png" alt="Dekalb" width="480" height="246" hidden>
 
     <div class="abas-g" role="tablist" aria-label="Visões da gestão">
       <button type="button" role="tab" id="aba-geral" aria-selected="true" aria-controls="conteudo">Focalizados</button>
@@ -1104,6 +1109,7 @@ function mostraAba(qual) {
   }
   /* o período e o formulário valem para as visitas, não para a Dekalb */
   $("filtros-gerais").hidden = qual === "dekalb";
+  $("dk-logo").hidden = qual !== "dekalb";
   history.replaceState(null, "", qual === "geral" ? location.pathname + location.search : "#" + qual);
   if (qual === "dekalb") DEKALB_UI.abre();
 }
