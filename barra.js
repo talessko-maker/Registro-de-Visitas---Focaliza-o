@@ -15,6 +15,7 @@
   const CALCULADORA = "https://calculadora-acessa-agro.vercel.app/";
 
   const ICONE = {
+    barter: '<path d="M3 6h10.5M11 3.5L13.5 6 11 8.5M15 12H4.5M7 9.5L4.5 12 7 14.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>',
     nova: '<path d="M9 3.6v10.8M3.6 9h10.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
     registro: '<path d="M3 14.8V12l8.2-8.2a1.6 1.6 0 012.3 0l.6.6a1.6 1.6 0 010 2.3L5.9 15H3.2" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 5l3 3" stroke="currentColor" stroke-width="1.5"/>',
     produtores: '<circle cx="9" cy="6" r="2.8" stroke="currentColor" stroke-width="1.5"/><path d="M3.5 15.5c.6-2.9 2.8-4.6 5.5-4.6s4.9 1.7 5.5 4.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
@@ -46,7 +47,9 @@
        é posta por sessao.js depois do login. */
     ["gestao",     "/gestao.html",     "Gestão"],
     ["mip",        "/mip-semente.html#ocorrencia-semente", "MIP Semente de Soja"],
-    ["calculadora", CALCULADORA,       "Calculadora AcessaAgro"]
+    ["calculadora", CALCULADORA,       "Calculadora AcessaAgro"],
+    /* simulador de barter dos consultores: outro app, mesmo banco */
+    ["barter",     "https://app-orcamento-2.vercel.app/", "Simulador de Barter"]
   ];
 
   const header = document.querySelector("header.tb");
