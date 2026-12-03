@@ -6,7 +6,7 @@
    Ao publicar uma versão nova, troque o número em VERSAO. Isso apaga
    o cache antigo e força o aparelho a buscar tudo de novo.
    =================================================================== */
-const VERSAO = "v55";
+const VERSAO = "v56";
 const CACHE_APP    = `registro-focalizacao-${VERSAO}`;
 const CACHE_FONTES = `registro-focalizacao-fontes-${VERSAO}`;
 /* Manuais (MIP) marcados como "Disponibilizar offline" na própria
@@ -29,7 +29,9 @@ const PAGINAS = {
   "/gestao.html":     "/gestao.html",
   "/gestao":          "/gestao.html",
   "/barter.html":     "/barter.html",
-  "/barter":          "/barter.html"
+  "/barter":          "/barter.html",
+  "/registro-tf.html": "/registro-tf.html",
+  "/registro-tf":      "/registro-tf.html"
 };
 
 /* Arquivos guardados já na instalação. */
@@ -47,6 +49,7 @@ const ESSENCIAIS = [
   "/focalizacao-logo.png",
   "/terraforte-logo.png",
   "/barter.html",
+  "/registro-tf.html",
   "/vendor/jspdf-2.5.1.umd.min.js",
   "/vendor/jspdf.plugin.autotable-3.8.2.min.js",
   "/local.js",

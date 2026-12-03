@@ -41,8 +41,9 @@
      riscos (☰), ao lado do sininho. */
   const PAGINAS = [
     ["nova",       "/",                "Nova visita",  "registro"],
-    /* o formulário do site Terra Forte: outro endereço, abre em outra aba */
-    ["tf",         "https://registro-de-visitas-tf-theta.vercel.app/", "Registro Terra Forte (não focalizados)"],
+    /* o formulário Terra Forte (produtores não focalizados): mora dentro
+       deste app (registro-tf.html) e funciona sem internet */
+    ["tf",         "/registro-tf.html", "Registro Terra Forte (não focalizados)"],
     ["produtores", "/produtores.html", "Produtores"],
     ["acoes",      "/acoes.html",      "Ações"],
     ["painel",     "/painel.html",     "Painel"],
