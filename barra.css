@@ -28,6 +28,11 @@ header.tb{
   padding-top:max(20px,env(safe-area-inset-top));
 }
 .tb-in{margin:0;padding:0}
+/* Painel e Gestão: barra no verde #6A9A4C (as outras páginas seguem no
+   azul; o Registro Terra Forte e o Simulador têm o verde deles) */
+header.tb[data-pagina="painel"],header.tb[data-pagina="gestao"]{--principal:#6A9A4C;--marcado:#EEF4E8}
+header.tb[data-pagina="painel"] p,header.tb[data-pagina="gestao"] p,
+header.tb[data-pagina="painel"] #quem-entrou,header.tb[data-pagina="gestao"] #quem-entrou{color:#E6F0DE}
 /* marcas na primeira linha; título à esquerda e botões à direita na
    segunda, alinhados embaixo */
 .tb-linha{
