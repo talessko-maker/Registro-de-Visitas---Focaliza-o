@@ -51,11 +51,12 @@
     /* Gestão: só aparece para quem está em GESTORES (carteira.js); a marca
        é posta por sessao.js depois do login. */
     ["gestao",     "/gestao.html",     "Gestão"],
-    ["mip",        "/mip-semente.html#ocorrencia-semente", "MIP Semente de Soja", "mip", "mais"],
-    ["calculadora", CALCULADORA,       "Calculadora AcessaAgro", "calculadora", "mais"],
+    /* no menu ☰, nesta ordem: simulador, MIP e calculadora */
     /* simulador de barter: mora dentro deste app (barter.html), com o mesmo
        login e funcionando sem internet */
-    ["barter",     "/barter.html",     "Simulador de Barter", "barter", "mais"]
+    ["barter",     "/barter.html",     "Simulador de Barter", "barter", "mais"],
+    ["mip",        "/mip-semente.html#ocorrencia-semente", "MIP Semente de Soja", "mip", "mais"],
+    ["calculadora", CALCULADORA,       "Calculadora AcessaAgro", "calculadora", "mais"]
   ];
 
   const header = document.querySelector("header.tb");
