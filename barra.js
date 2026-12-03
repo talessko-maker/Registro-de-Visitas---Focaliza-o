@@ -67,8 +67,30 @@
   menu.className = "tb-menu";
   menu.setAttribute("aria-label", "Outras páginas");
   menu.innerHTML = PAGINAS.filter(p => (p[3] || p[0]) !== atual).map(([id, href, nome]) =>
-    `<a class="tb-btn" href="${href}"${fora(href) ? ' target="_blank" rel="noopener"' : ""}${id === "gestao" ? " data-restrito" : ""}>${svg(id, 16)}${nome}${fora(href) ? " " + externo : ""}</a>`).join("");
+    `<a class="tb-btn" data-pg="${id}" href="${href}"${fora(href) ? ' target="_blank" rel="noopener"' : ""}${id === "gestao" ? " data-restrito" : ""}>${svg(id, 16)}${nome}${fora(href) ? " " + externo : ""}</a>`).join("");
   dir.appendChild(menu);
+
+  /* Simulador de Barter: outro app, mesmas contas (mesmo Supabase). O
+     botão leva o acesso de quem está logado aqui no fim do endereço
+     (#entrar=…), e o simulador guarda e apaga o endereço na hora.
+     Vai SÓ o acesso, que vence em até 1 hora — nunca a renovação: o
+     Supabase troca a renovação a cada uso e, se os dois apps usassem a
+     mesma, derrubaria as duas sessões. Depois de 1 hora o simulador pede
+     a senha uma vez e passa a ter a sessão dele. */
+  const barter = menu.querySelector('a[data-pg="barter"]');
+  if (barter) {
+    const base = barter.getAttribute("href");
+    const leva = () => {
+      let s = null;
+      try { s = JSON.parse(localStorage.getItem("painel-sessao") || "null"); } catch (e) {}
+      barter.href = s && s.access_token && s.expira_em > Date.now() + 120000
+        ? base + "#entrar=" + encodeURIComponent(s.access_token) : base;
+      /* o endereço com o acesso não fica no botão depois do clique */
+      setTimeout(() => { barter.href = base; }, 0);
+    };
+    barter.addEventListener("click", leva);
+    barter.addEventListener("auxclick", leva);
+  }
 
   /* Gestão só para os gestores: a marca fica no aparelho depois do login
      (sessao.js, marcaGestor) e some quando a pessoa sai. */
