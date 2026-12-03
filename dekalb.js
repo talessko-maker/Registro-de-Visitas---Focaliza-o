@@ -286,7 +286,7 @@ const DEKALB_UI = (function () {
           <h2 class="dk-titulo">Geração de demanda Dekalb${safras.length > 1 ? "" : " · safra " + escapa(safra)}</h2>
           <p class="explica">${linhas.length
             ? `${linhas.length} ${produtores(linhas.length)}. ` +
-              (ultimo ? `Planilha enviada em ${quando(ultimo.importado_em)}${ultimo.arquivo ? ` (${escapa(ultimo.arquivo)})` : ""}. ` : "") +
+              (ultimo && ultimo.linhas ? `Planilha enviada em ${quando(ultimo.importado_em)}${ultimo.arquivo ? ` (${escapa(ultimo.arquivo)})` : ""}. ` : "") +
               (editado && (!ultimo || editado > ultimo.importado_em) ? `Última edição em ${quando(editado)}.` : "")
             : "Ainda não há dados desta safra. Envie a planilha de controle de GD abaixo."}</p>
         </div>
@@ -417,7 +417,8 @@ const DEKALB_UI = (function () {
         <label class="dk-arquivo"><input type="file" id="dk-arquivo"
           accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
           <span>Escolher planilha</span></label>
-        ${linhas.length ? `<button type="button" class="leve" id="dk-csv">Baixar os dados (CSV)</button>` : ""}
+        ${linhas.length ? `<button type="button" class="leve" id="dk-csv">Baixar os dados (CSV)</button>
+          <button type="button" class="leve dk-perigo" id="dk-excluir">Excluir planilha atual</button>` : ""}
         <span class="dk-estado" id="dk-estado" role="status" aria-live="polite"></span>
       </div>
     </section>`;
@@ -460,6 +461,35 @@ const DEKALB_UI = (function () {
         : /404|dekalb_substitui/.test(e.message) ? "Falta rodar o banco/schema.sql no Supabase."
         : "Não foi possível gravar. " + e.message;
       b.disabled = false; b.textContent = `Gravar ${previa.linhas.length} produtores`;
+    }
+  }
+
+  /* Excluir a planilha atual: a mesma troca do envio, com uma planilha
+     vazia. O banco guarda o que havia (dekalb_importacoes, "antes"), então
+     dá para recuperar. Pede confirmação com um segundo toque. */
+  async function excluiPlanilha(b) {
+    const estado = $("dk-estado");
+    if (b.dataset.certeza !== "1") {
+      b.dataset.certeza = "1";
+      b.textContent = `Confirmar: excluir os ${linhas.length} produtores`;
+      estado.className = "dk-estado falhou";
+      estado.textContent = "Toque de novo para excluir. Os dados ficam guardados no banco.";
+      return;
+    }
+    b.disabled = true; b.textContent = "Excluindo…";
+    try {
+      const r = await pede("/rest/v1/rpc/dekalb_substitui",
+        { p_safra: safra, p_arquivo: "(planilha excluída)", p_linhas: [] });
+      if (r === null) return;
+      await carrega();
+      const e = $("dk-estado");
+      if (e) { e.className = "dk-estado ok"; e.textContent = "Planilha excluída. Uma cópia ficou guardada no banco."; }
+    } catch (e) {
+      console.error(e);
+      b.disabled = false; b.dataset.certeza = ""; b.textContent = "Excluir planilha atual";
+      estado.className = "dk-estado falhou";
+      estado.textContent = /42501|403|permiss/.test(e.message) ? "O banco não deixou excluir: esta conta não tem acesso à Dekalb."
+        : "Não foi possível excluir. " + e.message;
     }
   }
 
@@ -629,6 +659,7 @@ const DEKALB_UI = (function () {
       if (t.id === "dk-gravar") return grava();
       if (t.id === "dk-cancelar") { previa = null; return desenha(); }
       if (t.id === "dk-csv") return baixaCsv();
+      if (t.id === "dk-excluir") return excluiPlanilha(t);
       if (t.id === "dk-novo") { $("dk-novo-form").innerHTML = formulario(null); $("dk-novo-form").querySelector("input").focus(); return; }
       const det = t.closest("details.dk-linha");
       if (t.classList.contains("dk-editar") && det) {
