@@ -242,13 +242,18 @@ table.regua td,table.regua th{vertical-align:top}
 #dekalb button:not(.leve),#dekalb .dk-arquivo{background:#D29E00;color:#1E1A0E}
 #dekalb button:not(.leve):hover,#dekalb .dk-arquivo:hover{background:#BC8D00}
 #pagina{position:relative}
+/* aba Terra Forte: no verde do logo (#507A37) no lugar do azul */
+.abas-g #aba-tf[aria-selected="true"]{background:#507A37;color:#fff}
+#conteudo.so-tf{--serie:#507A37;--principal:#3E6129;--marcado:#EEF4E8;--apoio:#507A37}
 /* aba Terra Forte: some o que é da carteira de focalizados */
 #conteudo.so-tf .so-foc,#conteudo.so-tf .col-cob{display:none}
 #dk-logo{position:absolute;top:-8px;right:0;height:64px;width:auto}
 #foc-logo{position:absolute;top:12px;right:0;height:38px;width:auto}
+#tf-logo{position:absolute;top:2px;right:0;height:54px;width:auto}
 @media (max-width:640px){
   #dk-logo{position:static;display:block;height:46px;margin:0 0 8px auto}
   #foc-logo{position:static;display:block;height:28px;margin:0 0 10px auto}
+  #tf-logo{position:static;display:block;height:40px;margin:0 0 8px auto}
 }
 #dekalb input[type=text],#dekalb textarea{
   width:100%;padding:10px 12px;border:1px solid var(--linha);border-radius:var(--raio);
@@ -349,7 +354,8 @@ td.dk-menos{color:var(--alerta);font-weight:600}
 
   <!-- ================= PÁGINA ================= -->
   <section id="pagina" hidden>
-    <!-- logo no canto de cima: Focalização na aba Focalizados, Dekalb na aba Dekalb -->
+    <!-- logo no canto de cima: Focalização, Terra Forte e Dekalb, cada um na sua aba -->
+    <img id="tf-logo" src="/terraforte-logo.png" alt="Terra Forte" width="520" height="154" hidden>
     <img id="foc-logo" src="/focalizacao-logo.png" alt="Focalização" width="560" height="84" hidden>
     <img id="dk-logo" src="/dekalb-logo.png" alt="Dekalb" width="480" height="246" hidden>
 
@@ -1133,6 +1139,7 @@ function mostraAba(qual) {
   $("filtros-gerais").hidden = qual === "dekalb";
   $("dk-logo").hidden = qual !== "dekalb";
   $("foc-logo").hidden = qual !== "geral";
+  $("tf-logo").hidden = qual !== "tf";
   history.replaceState(null, "", qual === "geral" ? location.pathname + location.search
                                  : "#" + (qual === "tf" ? "terra-forte" : qual));
   if (qual === "dekalb") DEKALB_UI.abre();
