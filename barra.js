@@ -59,6 +59,9 @@
   const header = document.querySelector("header.tb");
   if (!header) return;
   const atual = header.dataset.pagina;
+  /* O logo da Focalização, no canto de cima, só no formulário de registro
+     da Focalização; nas outras páginas fica só o da Terra Forte. */
+  if (atual !== "registro") header.querySelectorAll(".marcas .risco, .marcas .lg-foc").forEach(el => el.remove());
   /* endereço de outro site: abre em outra aba, com o ícone de "sai daqui" */
   const fora = href => /^https?:/.test(href);
 
