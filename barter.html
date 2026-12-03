@@ -1436,7 +1436,8 @@ const segb=(k,v,l)=>'<button data-act="set" data-k="'+k+'" data-v="'+v+'" aria-p
 function openDrawer(){const st=S.settings,d=$('#drawer');
   const pend=pendentes().length;
   d.innerHTML='<div class="dr-head"><img src="'+logo()+'" alt="Terra Forte"><button class="icon-btn" data-act="close-drawer" aria-label="Fechar menu">'+ic('x')+'</button></div>'+
-   '<a class="dr-link" href="/" style="text-decoration:none">'+ic('back')+'Voltar ao Registro de Visitas</a><div class="dr-sep"></div>'+
+   /* só fecha o menu e volta ao simulador (o Registro está na barra de cima) */
+   '<button type="button" class="dr-link" data-act="close-drawer">'+ic('back')+'Voltar ao simulador</button><div class="dr-sep"></div>'+
    (pend?'<p class="hint" style="color:var(--warn,#8a5a00);margin:0 0 14px">'+pend+(pend===1?' simulação guardada neste aparelho, esperando internet para ir ao banco.':' simulações guardadas neste aparelho, esperando internet para ir ao banco.')+'</p>':'')+
    '<div class="dr-block"><span class="fl">Conta</span><div class="acct"><b>'+esc(st.nome||'—')+'</b><span>'+esc(sessao?sessao.email:'')+'</span><span class="acct-p">'+(isAdmin()?'Administrador':'Consultor')+'</span></div>'+
    '<p class="hint">'+(S.dbVazio?'O banco ainda não tem o cadastro da campanha.':S.synced?'Preços e produtos do banco, atualizados em '+fDT(S.synced)+'.':'Ainda sem dados do banco neste aparelho.')+'</p>'+
