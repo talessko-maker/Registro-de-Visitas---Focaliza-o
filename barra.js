@@ -16,6 +16,7 @@
 
   const ICONE = {
     barter: '<path d="M3 6h10.5M11 3.5L13.5 6 11 8.5M15 12H4.5M7 9.5L4.5 12 7 14.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>',
+    menu: '<path d="M3 5h12M3 9h12M3 13h12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
     nova: '<path d="M9 3.6v10.8M3.6 9h10.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
     registro: '<path d="M3 14.8V12l8.2-8.2a1.6 1.6 0 012.3 0l.6.6a1.6 1.6 0 010 2.3L5.9 15H3.2" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 5l3 3" stroke="currentColor" stroke-width="1.5"/>',
     produtores: '<circle cx="9" cy="6" r="2.8" stroke="currentColor" stroke-width="1.5"/><path d="M3.5 15.5c.6-2.9 2.8-4.6 5.5-4.6s4.9 1.7 5.5 4.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
@@ -35,7 +36,9 @@
     '<svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M8 2h4v4M12 2L6.5 7.5M10.5 8.5V12H2V3.5h3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 
-  /* id, endereço e nome no botão. A página aberta não aparece. */
+  /* id, endereço e nome no botão. A página aberta não aparece. As
+     marcadas com "mais" não ficam na fileira: vão para o menu de três
+     riscos (☰), ao lado do sininho. */
   const PAGINAS = [
     ["nova",       "/",                "Nova visita",  "registro"],
     /* o formulário do site Terra Forte: outro endereço, abre em outra aba */
@@ -46,10 +49,10 @@
     /* Gestão: só aparece para quem está em GESTORES (carteira.js); a marca
        é posta por sessao.js depois do login. */
     ["gestao",     "/gestao.html",     "Gestão"],
-    ["mip",        "/mip-semente.html#ocorrencia-semente", "MIP Semente de Soja"],
-    ["calculadora", CALCULADORA,       "Calculadora AcessaAgro"],
+    ["mip",        "/mip-semente.html#ocorrencia-semente", "MIP Semente de Soja", "mip", "mais"],
+    ["calculadora", CALCULADORA,       "Calculadora AcessaAgro", "calculadora", "mais"],
     /* simulador de barter dos consultores: outro app, mesmo banco */
-    ["barter",     "https://app-orcamento-2.vercel.app/", "Simulador de Barter"]
+    ["barter",     "https://app-orcamento-2.vercel.app/", "Simulador de Barter", "barter", "mais"]
   ];
 
   const header = document.querySelector("header.tb");
@@ -66,9 +69,26 @@
   const menu = document.createElement("nav");
   menu.className = "tb-menu";
   menu.setAttribute("aria-label", "Outras páginas");
-  menu.innerHTML = PAGINAS.filter(p => (p[3] || p[0]) !== atual).map(([id, href, nome]) =>
-    `<a class="tb-btn" data-pg="${id}" href="${href}"${fora(href) ? ' target="_blank" rel="noopener"' : ""}${id === "gestao" ? " data-restrito" : ""}>${svg(id, 16)}${nome}${fora(href) ? " " + externo : ""}</a>`).join("");
+  const link = (id, href, nome, classe) =>
+    `<a class="${classe}" data-pg="${id}" href="${href}"${fora(href) ? ' target="_blank" rel="noopener"' : ""}${id === "gestao" ? " data-restrito" : ""}>${svg(id, 16)}${nome}${fora(href) ? " " + externo : ""}</a>`;
+  const visiveis = PAGINAS.filter(p => (p[3] || p[0]) !== atual);
+  menu.innerHTML = visiveis.filter(p => p[4] !== "mais").map(([id, href, nome]) => link(id, href, nome, "tb-btn")).join("");
   dir.appendChild(menu);
+
+  /* --- menu de três riscos: MIP, calculadora e simulador --- */
+  const mais = document.createElement("div");
+  mais.className = "tb-mais";
+  mais.innerHTML = `<button type="button" class="tb-mais-bt" aria-expanded="false" aria-controls="tb-maislista"
+      aria-label="Mais: MIP, calculadora e simulador">${svg("menu", 18)}</button>
+    <div class="tb-notif tb-maislista" id="tb-maislista" role="menu" aria-label="Mais" hidden>
+      ${visiveis.filter(p => p[4] === "mais").map(([id, href, nome]) => link(id, href, nome, "tb-mais-item")).join("")}</div>`;
+  dir.appendChild(mais);
+  const maisBt = mais.querySelector(".tb-mais-bt"), maisLista = mais.querySelector(".tb-maislista");
+  const abreMais = sim => { maisLista.hidden = !sim; maisBt.setAttribute("aria-expanded", String(sim)); };
+  maisBt.addEventListener("click", e => { e.stopPropagation(); abreMais(maisLista.hidden); });
+  document.addEventListener("click", e => { if (!maisLista.hidden && !mais.contains(e.target)) abreMais(false); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !maisLista.hidden) { abreMais(false); maisBt.focus(); } });
+  maisLista.addEventListener("click", e => { if (e.target.closest("a")) setTimeout(() => abreMais(false), 0); });
 
   /* Simulador de Barter: outro app, mesmas contas (mesmo Supabase). O
      botão leva o acesso de quem está logado aqui no fim do endereço
@@ -77,7 +97,7 @@
      Supabase troca a renovação a cada uso e, se os dois apps usassem a
      mesma, derrubaria as duas sessões. Depois de 1 hora o simulador pede
      a senha uma vez e passa a ter a sessão dele. */
-  const barter = menu.querySelector('a[data-pg="barter"]');
+  const barter = dir.querySelector('a[data-pg="barter"]');
   if (barter) {
     const base = barter.getAttribute("href");
     const leva = () => {

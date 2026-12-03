@@ -52,8 +52,9 @@ header.tb p{margin:4px 0 0;font-size:13px;font-weight:400;color:#C3D8F2;line-hei
 .tb-dir .sessao[hidden]{display:none}
 #quem-entrou{order:0;font-size:13px;color:#C3D8F2}
 .tb-menu > a{order:1}
-.tb-sino{order:2}
-#btn-sair{order:3}
+.tb-mais{order:2}
+.tb-sino{order:3}
+#btn-sair{order:4}
 .tb-abas{display:none}
 
 .tb-btn{
@@ -70,6 +71,21 @@ header.tb p{margin:4px 0 0;font-size:13px;font-weight:400;color:#C3D8F2;line-hei
 .tb-btn.cheio{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.4)}
 .tb-btn svg{flex:none}
 .tb-btn:focus-visible{outline:3px solid #9CC3F0;outline-offset:2px}
+
+/* ---------- menu de três riscos: MIP, calculadora e simulador ---------- */
+.tb-mais{position:relative;flex:none}
+.tb-mais-bt{
+  display:grid;place-items:center;height:36px;min-width:42px;padding:0 10px;border-radius:10px;
+  border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.14);color:#fff;cursor:pointer;
+}
+.tb-mais-bt:hover,.tb-mais-bt[aria-expanded="true"]{background:rgba(255,255,255,.24)}
+.tb-mais-bt:focus-visible{outline:3px solid #9CC3F0;outline-offset:2px}
+.tb-maislista{width:300px}
+.tb-mais-item{display:flex;align-items:center;gap:10px;padding:11px 10px;border-radius:10px;
+  color:var(--tinta);text-decoration:none;font-size:14.5px;font-weight:500;line-height:1.3}
+.tb-mais-item svg{flex:none;color:var(--principal)}
+.tb-mais-item:hover,.tb-mais-item:focus-visible{background:var(--marcado)}
+.tb-mais-item[aria-current="page"]{font-weight:600}
 
 /* ---------- sininho de notificações (barra.js, correcoes.js) ---------- */
 .tb-sino{position:relative;flex:none}
